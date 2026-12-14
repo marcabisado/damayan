@@ -123,6 +123,22 @@
     return lines.join('\n');
   };
 
+  /* PIN: 6 digits, not a pattern, not a date of the deceased. Returns a reason, or '' when fine. */
+  D.pinProblem = function (pin, dates) {
+    if (!/^\d{6}$/.test(pin || '')) return 'Ang PIN ay 6 na numero.';
+    if (/^(\d)\1+$/.test(pin)) return 'Masyadong madaling hulaan ang PIN na iyan (pare-parehong numero).';
+    var d = pin.split('').map(Number), up = true, down = true;
+    for (var i = 1; i < 6; i++) { if (d[i] !== (d[i - 1] + 1) % 10) up = false; if (d[i] !== (d[i - 1] + 9) % 10) down = false; }
+    if (up || down) return 'Masyadong madaling hulaan ang PIN na iyan (sunod-sunod na numero).';
+    if (/^(\d\d)\1\1$|^(\d\d\d)\2$/.test(pin)) return 'Masyadong madaling hulaan ang PIN na iyan (paulit-ulit).';
+    for (var j = 0; j < (dates || []).length; j++) {
+      var m = /^(\d{2})(\d{2})-(\d{2})-(\d{2})$/.exec(dates[j] || ''); if (!m) continue;
+      var yy = m[2], mm = m[3], dd = m[4];
+      if ([mm + dd + yy, dd + mm + yy, yy + mm + dd, m[1] + m[2] + mm, mm + dd + m[1]].indexOf(pin) >= 0) return 'Huwag gamitin ang petsa ng kapanganakan o pagpanaw; madaling hulaan ito ng ibang tao.';
+    }
+    return '';
+  };
+
   D.kinds = { lamay: 'Lamay', prayer: 'Prayer service / Misa', last: 'Huling gabi', interment: 'Libing', other: 'Iba pa' };
   D.kindIcon = { lamay: '🕯️', prayer: '🙏', last: '🌙', interment: '🕊️', other: '📌' };
 })();

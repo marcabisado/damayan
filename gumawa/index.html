@@ -132,7 +132,8 @@ main{padding-top:22px;padding-bottom:60px}
     </div>
     <label class="switch"><input type="checkbox" id="sameAsContact" checked><span>Ako rin ang contact person</span></label>
     <h3 class="sh">PIN ng pamilya</h3>
-    <p>4 hanggang 6 na numero. Kasama ng admin link, ito ang kailangan para mabago ang page at makita ang abuloy log. <b>Pumili ng PIN na madaling tandaan ng pamilya, pero hindi ng iba</b> (hindi 1234, hindi birthday ng pumanaw).</p>
+    <p><b>6 na numero.</b> Kasama ng admin link, ito ang kailangan para mabago ang page at makita ang abuloy log. <b>Pumili ng PIN na madaling tandaan ng pamilya, pero hindi ng iba</b>: hindi 123456, hindi birthday o petsa ng pagpanaw.</p>
+    <div class="call info"><span class="i" aria-hidden="true">🔐</span><div><b>Isulat ang PIN at itago sa pamilya.</b><p>Kailangan ito kapag nawala ang admin link. Para protektahan kayo, pagkatapos ng 5 maling subok sa "Nawala ang admin link", naka-lock ito nang 24 oras.</p></div></div>
     <div class="two">
       <label class="f"><span>PIN</span><input class="in pinbig" id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></label>
       <label class="f"><span>Ulitin ang PIN</span><input class="in pinbig" id="pin2" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"></label>
@@ -247,9 +248,8 @@ main{padding-top:22px;padding-bottom:60px}
   $('n5').onclick=function(){
     $('e5').textContent='';var pin=$('pin').value.trim();
     if(!$('crName').value.trim())return $('e5').textContent='Ilagay ang pangalan mo.';
-    if(!/^\d{4,6}$/.test(pin))return $('e5').textContent='Ang PIN ay 4 hanggang 6 na numero.';
+    var pp=D.pinProblem(pin,[$('born').value,$('died').value]);if(pp)return $('e5').textContent=pp;
     if(pin!==$('pin2').value.trim())return $('e5').textContent='Hindi magkapareho ang dalawang PIN.';
-    if(/^(1234|0000|1111|123456|000000|4321)$/.test(pin))return $('e5').textContent='Masyadong madaling hulaan ang PIN na iyan. Pumili ng iba.';
     if(!$('agree').checked)return $('e5').textContent='I-check muna ang pahintulot.';
     var btn=$('n5');btn.disabled=true;btn.textContent='Ginagawa ang page…';
     ts.token().then(function(tok){

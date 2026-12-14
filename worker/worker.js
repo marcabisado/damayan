@@ -19,7 +19,8 @@
      POST /api/p/:id/gifts             {name, show, ref, note, amount?}   "Ipaalam sa pamilya na nagpadala ako" → pending
      POST /api/p/:id/report            {reason, details}
      GET  /api/p/:id/ics               calendar file of the schedule
-     POST /api/recover                 {phone, pin}             lost admin link → new admin link (rate-limited)
+     POST /api/recover                 {phone, pin}             lost admin link → new admin link. 5 wrong PINs lock a page's recovery for 24 h.
+                                        After a recovery, the QR, contact number and delete are frozen for 24 h.
      GET  /img/:key                    photo or QR image from R2
    Family (Authorization: Bearer ADMIN_TOKEN, X-Pin: PIN)
      GET    /api/a/:id                 everything, including pending notices and duplicate alerts
@@ -37,13 +38,14 @@
      DELETE /api/a/:id                 {confirm:"BURAHIN"}      delete the page and its images
    Moderator (Authorization: Bearer MOD_KEY)
      GET  /api/mod                     held duplicates, reported pages, totals
-     POST /api/mod/:id                 {action: "release"|"hide"|"unhide"|"clear"|"delete"|"verify", by?}
+     POST /api/mod/:id                 {action: "release"|"hide"|"unhide"|"clear"|"delete"|"verify"|"unlock", by?}
    Backups (Authorization: Bearer BACKUP_KEY): GET /api/backup, POST /api/backup/run
 */
 
 const DEFAULT_SITE = 'https://damayan.dunong.org', DEFAULT_API = 'https://damayan-api.dunong.org';
 const apiBase = env => (env.API_ORIGIN || DEFAULT_API).replace(/\/$/, '');
 const ORIGINS = ['https://damayan.dunong.org', 'https://agapay.dunong.org', 'http://localhost:8788', 'http://127.0.0.1:8788'];
+const MAX_FAILS = 5, REC_LOCK_MS = 24 * 3600e3, PIN_LOCK_MS = 15 * 60e3, FREEZE_MS = 24 * 3600e3;
 const MAX_IMG = 1600000, HOLD_HOURS = 48, REPORTS_TO_HIDE = 3, PAGES_PER_IP_DAY = 30, POSTS_PER_IP_DAY = 300, RECOVER_PER_IP_DAY = 20;
 
 const SCHEMA = [
@@ -54,10 +56,12 @@ const SCHEMA = [
      creator_name TEXT, creator_rel TEXT,
      qr TEXT, qr_name TEXT, qr_wallet TEXT, qr_acct TEXT, qr_hold INTEGER DEFAULT 0, qr_updated INTEGER,
      admin_hash TEXT NOT NULL, pin_hash TEXT NOT NULL, recovery_hash TEXT,
+     pin_fails INTEGER DEFAULT 0, pin_lock INTEGER DEFAULT 0, rec_fails INTEGER DEFAULT 0, rec_lock INTEGER DEFAULT 0, recovered_at INTEGER DEFAULT 0,
      status TEXT DEFAULT 'wake', interred TEXT, verified_by TEXT, dup_of TEXT, dup_answer TEXT, reports INTEGER DEFAULT 0,
      created INTEGER, updated INTEGER)`,
   `CREATE INDEX IF NOT EXISTS pages_dup ON pages (died, name)`,
   `CREATE INDEX IF NOT EXISTS pages_rec ON pages (recovery_hash)`,
+  `CREATE INDEX IF NOT EXISTS pages_phone ON pages (contact_phone)`,
   `CREATE TABLE IF NOT EXISTS sched (id INTEGER PRIMARY KEY AUTOINCREMENT, page TEXT NOT NULL, kind TEXT, title TEXT, date TEXT, time TEXT, place TEXT, sort INTEGER)`,
   `CREATE INDEX IF NOT EXISTS sched_page ON sched (page)`,
   `CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, page TEXT NOT NULL, name TEXT, text TEXT, hidden INTEGER DEFAULT 0, ip TEXT, created INTEGER)`,
@@ -67,8 +71,16 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS reports (id INTEGER PRIMARY KEY AUTOINCREMENT, page TEXT NOT NULL, reason TEXT, details TEXT, ip TEXT, created INTEGER, done INTEGER DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS rate (ip TEXT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, n INTEGER, PRIMARY KEY (ip, day, kind))`,
 ];
+/* columns added after the first version; each ALTER fails harmlessly once the column exists */
+const MIGRATIONS = ['pin_fails', 'pin_lock', 'rec_fails', 'rec_lock', 'recovered_at'].map(c => `ALTER TABLE pages ADD COLUMN ${c} INTEGER DEFAULT 0`);
 let schemaReady = false;
-async function ensureSchema(db) { if (schemaReady) return; await db.batch(SCHEMA.map(s => db.prepare(s))); schemaReady = true; }
+async function ensureSchema(db) {
+  if (schemaReady) return;
+  await db.batch(SCHEMA.filter(q => !/pages_phone/.test(q)).map(q => db.prepare(q)));
+  for (const m of MIGRATIONS) { try { await db.prepare(m).run(); } catch (e) {} }
+  await db.prepare(SCHEMA.find(q => /pages_phone/.test(q))).run();
+  schemaReady = true;
+}
 
 /* ---------------- helpers ---------------- */
 function cors(req) {
@@ -108,7 +120,14 @@ const site = env => (env.SITE || DEFAULT_SITE).replace(/\/$/, '');
 const pinHash = (id, pin) => sha('pin:' + id + ':' + pin);
 const adminHash = tok => sha('adm:' + tok);
 const recoveryHash = (phone, pin) => sha('rec:' + normPhone(phone) + ':' + pin);
-const validPin = p => /^\d{4,6}$/.test(p || '');
+const validPin = p => /^\d{6}$/.test(p || '');
+function weakPin(p) {
+  if (/^(\d)\1+$/.test(p)) return true;                                   /* 000000, 111111 */
+  const d = p.split('').map(Number), up = d.every((v, i) => !i || v === (d[i - 1] + 1) % 10), down = d.every((v, i) => !i || v === (d[i - 1] + 9) % 10);
+  if (up || down) return true;                                             /* 123456, 654321 */
+  return /^(\d\d)\1\1$|^(\d\d\d)\2$/.test(p);                          /* 121212, 123123 */
+}
+const PIN_MSG = 'Ang PIN ay 6 na numero, at hindi madaling hulaan (hindi 123456, 111111 o 121212).';
 
 /* ---------------- shapes ---------------- */
 const PUBLIC_COLS = 'id, name, nick, photo, born, died, obit, addr, lat, lng, addr_note, show_map, contact_name, contact_rel, contact_phone, show_phone, contact_fb, creator_name, creator_rel, qr, qr_name, qr_wallet, qr_acct, qr_hold, qr_updated, status, interred, verified_by, dup_of, dup_answer, reports, created, updated';
@@ -125,7 +144,7 @@ function publicView(p, sched, msgs, givers) {
     contact_name: p.contact_name, contact_rel: p.contact_rel, contact_phone: p.show_phone ? p.contact_phone : null, contact_fb: p.contact_fb,
     creator_name: p.creator_name, creator_rel: p.creator_rel,
     qr: showQr ? p.qr : null, qr_name: showQr ? p.qr_name : null, qr_wallet: showQr ? p.qr_wallet : null, qr_acct: showQr ? p.qr_acct : null,
-    qr_hold: !!(open && p.qr && p.qr_hold), qr_updated: p.qr_updated, abuloy_open: open,
+    qr_hold: !!(open && p.qr && p.qr_hold), qr_updated: p.qr_updated, qr_changed: !!(p.qr_updated && p.qr_updated - p.created > 15 * 60e3), abuloy_open: open,
     status: p.status, interred: p.interred, verified_by: p.verified_by, dup_flag: !!p.dup_of && p.dup_answer !== 'ours',
     created: p.created, sched, messages: msgs, givers,
   };
@@ -165,7 +184,15 @@ async function authFamily(req, db, id) {
   const p = await db.prepare('SELECT * FROM pages WHERE id = ?').bind(id).first();
   if (!p || p.status === 'deleted') return null;
   if (p.admin_hash !== await adminHash(tok)) return null;
-  if (p.pin_hash !== await pinHash(id, pin)) return 'pin';
+  const now = Date.now();
+  if (p.pin_lock > now) return { locked: p.pin_lock };
+  if (p.pin_hash !== await pinHash(id, pin)) {
+    const n = (p.pin_fails || 0) + 1;
+    if (n >= MAX_FAILS) await db.prepare('UPDATE pages SET pin_fails = 0, pin_lock = ? WHERE id = ?').bind(now + PIN_LOCK_MS, id).run();
+    else await db.prepare('UPDATE pages SET pin_fails = ? WHERE id = ?').bind(n, id).run();
+    return 'pin';
+  }
+  if (p.pin_fails) await db.prepare('UPDATE pages SET pin_fails = 0 WHERE id = ?').bind(id).run();
   return p;
 }
 const bearer = req => (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
@@ -272,7 +299,7 @@ export default {
         const name = s(b.name, 120), died = s(b.died, 10), pin = s(b.pin, 6);
         if (!name) return fail(req, 'Kailangan ang pangalan ng pumanaw.');
         if (!isDate(died)) return fail(req, 'Kailangan ang petsa ng pagpanaw.');
-        if (!validPin(pin)) return fail(req, 'Ang PIN ay 4 hanggang 6 na numero.');
+        if (!validPin(pin) || weakPin(pin)) return fail(req, PIN_MSG);
         if (!s(b.creator_name, 80)) return fail(req, 'Kailangan ang pangalan mo (ang gumagawa ng page).');
         if (!s(b.contact_name, 80) || !normPhone(b.contact_phone)) return fail(req, 'Kailangan ang contact person at ang numero niya.');
         let id = slugify(name); for (let i = 0; i < 5 && await db.prepare('SELECT 1 FROM pages WHERE id = ?').bind(id).first(); i++) id = slugify(name);
@@ -304,11 +331,24 @@ export default {
         if (await rateHit(db, req, 'recover', RECOVER_PER_IP_DAY)) return fail(req, 'Masyadong maraming pagsubok. Subukan bukas.', 429);
         if (!await turnstile(env, req, b.turnstile)) return fail(req, 'Hindi na-verify. I-refresh at subukan ulit.', 403);
         if (!normPhone(b.phone) || !validPin(s(b.pin, 6))) return fail(req, 'Ilagay ang contact number at ang PIN.');
-        const rows = (await db.prepare(`SELECT id, name FROM pages WHERE recovery_hash = ? AND status != 'deleted'`).bind(await recoveryHash(b.phone, s(b.pin, 6))).all()).results;
-        if (!rows.length) return fail(req, 'Walang page na tugma sa numero at PIN na iyan.', 404);
-        const out = [];
-        for (const r of rows) { const admin = rand(24); await db.prepare('UPDATE pages SET admin_hash = ?, updated = ? WHERE id = ?').bind(await adminHash(admin), now, r.id).run(); out.push({ id: r.id, name: r.name, adminUrl: site(env) + '/admin/#' + r.id + '.' + admin }); }
-        return json(req, { pages: out });
+        const want = await recoveryHash(b.phone, s(b.pin, 6));
+        const rows = (await db.prepare(`SELECT id, name, recovery_hash, rec_fails, rec_lock FROM pages WHERE contact_phone = ? AND status != 'deleted'`).bind(normPhone(b.phone)).all()).results;
+        const out = []; let locked = 0;
+        for (const r of rows) {
+          if (r.rec_lock > now) { locked++; continue; }
+          if (r.recovery_hash && r.recovery_hash === want) {
+            const admin = rand(24);
+            await db.prepare('UPDATE pages SET admin_hash = ?, rec_fails = 0, recovered_at = ?, updated = ? WHERE id = ?').bind(await adminHash(admin), now, now, r.id).run();
+            out.push({ id: r.id, name: r.name, adminUrl: site(env) + '/admin/#' + r.id + '.' + admin });
+          } else {
+            const n = (r.rec_fails || 0) + 1;
+            if (n >= MAX_FAILS) { await db.prepare('UPDATE pages SET rec_fails = 0, rec_lock = ? WHERE id = ?').bind(now + REC_LOCK_MS, r.id).run(); locked++; }
+            else await db.prepare('UPDATE pages SET rec_fails = ? WHERE id = ?').bind(n, r.id).run();
+          }
+        }
+        if (out.length) return json(req, { pages: out, frozenUntil: now + FREEZE_MS });
+        if (locked) return fail(req, 'Naka-lock nang 24 oras ang "Nawala ang admin link" para sa page na ito dahil sa maraming maling PIN. Kung kayo ang pamilya at kailangan agad, mag-message sa Dunong.', 423);
+        return fail(req, 'Walang page na tugma sa numero at PIN na iyan. Pagkatapos ng 5 maling subok, naka-lock ito nang 24 oras.', 404);
       }
 
       /* ---- public ---- */
@@ -365,9 +405,12 @@ export default {
       if (p[1] === 'a' && p[2]) {
         const id = s(p[2], 80);
         const pg = await authFamily(req, db, id);
-        if (pg === 'pin') return fail(req, 'Maling PIN.', 401);
+        if (pg === 'pin') return fail(req, 'Maling PIN. Pagkatapos ng 5 maling subok, naka-lock nang 15 minuto.', 401);
+        if (pg && pg.locked) return fail(req, 'Naka-lock muna dahil sa maraming maling PIN. Subukan ulit pagkalipas ng 15 minuto.', 423);
         if (!pg) return fail(req, 'Hindi tama ang admin link.', 401);
         const sub = p[3];
+        const frozen = pg.recovered_at && now - pg.recovered_at < FREEZE_MS;
+        const frozenMsg = what => 'Para sa kaligtasan ng pamilya, hindi muna mapapalitan ' + what + ' sa loob ng 24 oras pagkatapos makakuha ng bagong admin link (hanggang ' + new Date(pg.recovered_at + FREEZE_MS).toLocaleString('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short' }) + ').';
         if (!sub && req.method === 'GET') {
           const [sched, msgs, gifts, dupAlerts, dupParent] = await Promise.all([
             db.prepare('SELECT id, kind, title, date, time, place FROM sched WHERE page = ? ORDER BY date, time, sort').bind(id).all(),
@@ -386,6 +429,7 @@ export default {
           const sets = [], vals = [];
           for (const k of Object.keys(F)) if (k in b) { sets.push(k + ' = ?'); vals.push(F[k](b[k])); }
           if (!sets.length) return fail(req, 'Walang babaguhin.');
+          if (frozen && 'contact_phone' in b && normPhone(b.contact_phone) !== pg.contact_phone) return fail(req, frozenMsg('ang contact number'), 423);
           if ('name' in b && !F.name(b.name)) return fail(req, 'Kailangan ang pangalan.');
           sets.push('updated = ?'); vals.push(now);
           await db.prepare('UPDATE pages SET ' + sets.join(', ') + ' WHERE id = ?').bind(...vals, id).run();
@@ -403,6 +447,7 @@ export default {
         }
         if (sub === 'img' && (p[4] === 'photo' || p[4] === 'qr')) {
           const col = p[4];
+          if (col === 'qr' && frozen) return fail(req, frozenMsg('ang QR'), 423);
           if (req.method === 'DELETE') { await delImage(env, pg[col]); await db.prepare('UPDATE pages SET ' + col + ' = NULL' + (col === 'qr' ? ', qr_name = NULL' : '') + ', updated = ? WHERE id = ?').bind(now, id).run(); return json(req, { ok: true }); }
           if (req.method !== 'PUT') return fail(req, 'Hindi kilala.', 404);
           let key; try { key = await putImage(env, id, col, await req.arrayBuffer()); } catch (e) { return fail(req, e.message); }
@@ -440,7 +485,7 @@ export default {
           return json(req, { ok: true });
         }
         if (sub === 'pin' && req.method === 'POST') {
-          const b = await readJSON(req) || {}; const pin = s(b.pin, 6); if (!validPin(pin)) return fail(req, 'Ang PIN ay 4 hanggang 6 na numero.');
+          const b = await readJSON(req) || {}; const pin = s(b.pin, 6); if (!validPin(pin) || weakPin(pin)) return fail(req, PIN_MSG);
           await db.prepare('UPDATE pages SET pin_hash = ?, recovery_hash = ?, updated = ? WHERE id = ?').bind(await pinHash(id, pin), await recoveryHash(pg.contact_phone, pin), now, id).run();
           return json(req, { ok: true });
         }
@@ -463,6 +508,7 @@ export default {
         }
         if (!sub && req.method === 'DELETE') {
           const b = await readJSON(req) || {}; if (b.confirm !== 'BURAHIN') return fail(req, 'I-type ang BURAHIN para kumpirmahin.');
+          if (frozen) return fail(req, frozenMsg('o mabubura ang page'), 423);
           await delImage(env, pg.photo); await delImage(env, pg.qr);
           await db.batch([db.prepare('DELETE FROM sched WHERE page = ?').bind(id), db.prepare('DELETE FROM messages WHERE page = ?').bind(id), db.prepare('DELETE FROM gifts WHERE page = ?').bind(id), db.prepare('DELETE FROM reports WHERE page = ?').bind(id),
             db.prepare(`UPDATE pages SET status = 'deleted', name = 'Binura', nick = NULL, photo = NULL, obit = NULL, addr = NULL, lat = NULL, lng = NULL, addr_note = NULL, contact_name = NULL, contact_phone = NULL, contact_fb = NULL, qr = NULL, qr_name = NULL, qr_acct = NULL, recovery_hash = NULL, updated = ? WHERE id = ?`).bind(now, id)]);
@@ -490,6 +536,7 @@ export default {
           else if (a === 'hide') await db.prepare(`UPDATE pages SET status = 'hidden', updated = ? WHERE id = ?`).bind(now, id).run();
           else if (a === 'unhide') await db.prepare(`UPDATE pages SET status = CASE WHEN interred IS NOT NULL AND interred < ? THEN 'memorial' ELSE 'wake' END, reports = 0, updated = ? WHERE id = ?`).bind(day(), now, id).run();
           else if (a === 'clear') await db.batch([db.prepare('UPDATE reports SET done = 1 WHERE page = ?').bind(id), db.prepare('UPDATE pages SET reports = 0 WHERE id = ?').bind(id)]);
+          else if (a === 'unlock') await db.prepare('UPDATE pages SET pin_fails = 0, pin_lock = 0, rec_fails = 0, rec_lock = 0 WHERE id = ?').bind(id).run();
           else if (a === 'verify') await db.prepare('UPDATE pages SET verified_by = ?, updated = ? WHERE id = ?').bind(s(b.by, 80) || null, now, id).run();
           else if (a === 'delete') {
             await delImage(env, pg.photo); await delImage(env, pg.qr);
