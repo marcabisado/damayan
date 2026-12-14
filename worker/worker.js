@@ -311,7 +311,7 @@ function ics(p, sched, siteUrl) {
   lines.push('END:VCALENDAR');
   return lines.join('\r\n');
 }
-const KINDS = { lamay: 'Lamay', prayer: 'Prayer service / Misa', last: 'Huling gabi', interment: 'Libing', other: 'Iba pa' };
+const KINDS = { lamay: 'Lamay', prayer: 'Service/Mass', last: 'Huling gabi', interment: 'Libing', other: 'Iba pa' };
 const kindLabel = k => KINDS[k] || 'Lamay';
 
 /* ---------------- public page with link preview (route /p/*) ---------------- */

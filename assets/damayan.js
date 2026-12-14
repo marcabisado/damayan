@@ -182,6 +182,6 @@
     return '';
   };
 
-  D.kinds = { lamay: 'Lamay', prayer: 'Prayer service / Misa', last: 'Huling gabi', interment: 'Libing', other: 'Iba pa' };
+  D.kinds = { lamay: 'Lamay', prayer: 'Service/Mass', last: 'Huling gabi', interment: 'Libing', other: 'Iba pa' };
   D.kindIcon = { lamay: '💐', prayer: '🙏', last: '🌙', interment: '🕊️', other: '📌' };
 })();

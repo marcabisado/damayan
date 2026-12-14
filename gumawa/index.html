@@ -88,7 +88,7 @@ main{padding-top:22px;padding-bottom:60px}
         <label class="f"><span>Oras ng libing</span><input class="in" id="interTime" type="time" value="09:00"></label>
       </div>
       <label class="f"><span>Saan ang libing <em>(sementeryo o crematorium)</em></span><input class="in" id="interPlace" placeholder="Hal. Taytay Public Cemetery" maxlength="200"></label>
-      <label class="f"><span>Misa o service bago ang libing <em>(optional)</em></span><input class="in" id="massPlace" placeholder="Hal. 8:00 AM, St. John Parish" maxlength="200"></label>
+      <label class="f"><span>Service/Mass bago ang libing <em>(optional)</em></span><input class="in" id="massPlace" placeholder="Hal. 8:00 AM, St. John Parish" maxlength="200"></label>
     </div>
     <div class="gen" id="gen" hidden></div>
     <p class="err" id="e3"></p>
@@ -224,7 +224,7 @@ main{padding-top:22px;padding-bottom:60px}
     if(noI||!inter){rows.push({kind:'lamay',title:'Unang gabi ng lamay',date:first,time:nightly,place:addr});return rows}
     var d=first,n=0;
     while(d<inter&&n<40){var last=D.addDays(d,1)===inter;rows.push({kind:last?'last':'lamay',title:last?'Huling gabi ng lamay':(n===0?'Unang gabi ng lamay':'Lamay'),date:d,time:nightly,place:addr});d=D.addDays(d,1);n++}
-    if($('massPlace').value.trim())rows.push({kind:'prayer',title:'Misa / service bago ang libing: '+$('massPlace').value.trim(),date:inter,time:'',place:''});
+    if($('massPlace').value.trim())rows.push({kind:'prayer',title:'Service/Mass bago ang libing: '+$('massPlace').value.trim(),date:inter,time:'',place:''});
     rows.push({kind:'interment',title:'Libing',date:inter,time:$('interTime').value,place:$('interPlace').value.trim()});
     return rows;
   }

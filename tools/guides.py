@@ -501,7 +501,7 @@ tl=dict(
 <li><b>Public cemetery</b>: paupahang nitso o apartment-type na <b>₱2,000 hanggang ₱10,000</b> para sa 5 taon (may renewal), o lote na mas mura sa probinsya. Itanong sa munisipyo; may mga LGU na libre para sa indigent residents.</li>
 <li><b>Private memorial park</b>: lote na <b>₱30,000 hanggang ₱150,000 pataas</b>, dagdag ang interment fee (₱8,000 hanggang ₱25,000) at ang lapida.</li>
 <li><b>Columbarium</b> (para sa urn): <b>₱20,000 hanggang ₱100,000</b>, pero puwede ring iuwi ang urn.</li>
-<li><b>Misa o service, flowers, transport ng pamilya</b>: ₱3,000 hanggang ₱15,000.</li>
+<li><b>Service/Mass, flowers, transport ng pamilya</b>: ₱3,000 hanggang ₱15,000.</li>
 </ul>
 
 <h2>Pagkatapos ng libing</h2>
@@ -526,7 +526,7 @@ tl=dict(
 <tr><td>Pagkain at kape (bawat gabi × gabi)</td><td>₱</td><td>₱</td></tr>
 <tr><td>Nitso, lote o columbarium</td><td>₱</td><td>₱</td></tr>
 <tr><td>Interment fee, lapida</td><td>₱</td><td>₱</td></tr>
-<tr><td>Misa o service, flowers</td><td>₱</td><td>₱</td></tr>
+<tr><td>Service/Mass, flowers</td><td>₱</td><td>₱</td></tr>
 <tr><td>Papeles (LCRO, PSA, permit)</td><td>₱</td><td>₱</td></tr>
 <tr><td><b>Kabuuan</b></td><td>₱</td><td>₱</td></tr>
 <tr><td>Tulong: DSWD, SSS/GSIS, LGU, abuloy</td><td>−₱</td><td>−₱</td></tr>
