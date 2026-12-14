@@ -72,16 +72,16 @@ dialog label.f>span{font-size:15px}
 (function(){
   var D=window.Dm,$=function(id){return document.getElementById(id)},app=$('app');
   var m=/\/p\/([a-z0-9-]+)/.exec(location.pathname);var id=m?m[1]:'';
-  if(!id){app.innerHTML='<main class="wrap"><div class="call info"><span class="i">🕯️</span><div><b>Walang page na nakalagay sa link.</b><p>Hingin ulit ang link sa pamilya, o <a href="/">gumawa ng page</a>.</p></div></div></main>';return}
+  if(!id){app.innerHTML='<main class="wrap"><div class="call info"><span class="i">💐</span><div><b>Walang page na nakalagay sa link.</b><p>Hingin ulit ang link sa pamilya, o <a href="/">gumawa ng page</a>.</p></div></div></main>';return}
   var P=null,esc=D.esc,tsG,tsR;
   function h(k,v,extra){return '<h2 class="sh">'+(k||'')+v+(extra||'')+'</h2>'}
 
   function render(){
-    if(P.hidden){app.innerHTML='<main class="wrap"><div class="call info" style="margin-top:30px"><span class="i">🕯️</span><div><b>Nakatago ang page na ito.</b><p>Itinago ng pamilya o pansamantalang sinusuri. Kung kayo ang pamilya, buksan ang admin link ninyo.</p></div></div></main>';document.title='Nakatago · Damayan';return}
+    if(P.hidden){app.innerHTML='<main class="wrap"><div class="call info" style="margin-top:30px"><span class="i">💐</span><div><b>Nakatago ang page na ito.</b><p>Itinago ng pamilya o pansamantalang sinusuri. Kung kayo ang pamilya, buksan ang admin link ninyo.</p></div></div></main>';document.title='Nakatago · Damayan';return}
     var mem=P.status==='memorial',name=P.name,age=D.years(P.born,P.died);
     document.title=(mem?'Sa alaala ni ':'Lamay ni ')+name+' · Damayan';
     var s='';
-    s+='<header class="head"><div class="in"><div class="portrait">'+(P.photo?'<img src="'+D.img(P.photo)+'" alt="">':'<div class="ph">🕯️</div>')+'<div><div class="chip">'+(mem?'Sa alaala':'Lamay')+'</div><h1>'+esc(name)+'</h1>'+(P.nick?'<div class="muted" style="color:inherit;opacity:.8">"'+esc(P.nick)+'"</div>':'')+'<p class="dates">'+(P.born?D.fmtDate(P.born)+' – ':'')+D.fmtDate(P.died)+(age!==''?' · '+age+' taon':'')+'</p></div></div>';
+    s+='<header class="head"><div class="in"><div class="portrait">'+(P.photo?'<img src="'+D.img(P.photo)+'" alt="">':'<div class="ph"><img src=\"/assets/icon.svg\" alt=\"\" style=\"width:64px;height:64px;border-radius:14px\"></div>')+'<div><div class="chip">'+(mem?'Sa alaala':'Lamay')+'</div><h1>'+esc(name)+'</h1>'+(P.nick?'<div class="muted" style="color:inherit;opacity:.8">"'+esc(P.nick)+'"</div>':'')+'<p class="dates">'+(P.born?D.fmtDate(P.born)+' – ':'')+D.fmtDate(P.died)+(age!==''?' · '+age+' taon':'')+'</p></div></div>';
     s+='<div class="by"><span>Ginawa ang page na ito ni <b>'+esc(P.creator_name)+'</b>'+(P.creator_rel?' ('+esc(P.creator_rel)+')':'')+'</span>'+(P.verified_by?'<span class="chip v">✓ Verified ng '+esc(P.verified_by)+'</span>':'')+'</div></div></header>';
     s+='<main class="wrap">';
     if(P.dup_flag)s+='<div class="call must"><span class="i">⚠️</span><div><b>May naunang page na may parehong pangalan.</b><p>Siguraduhing galing mismo sa pamilya ang link na natanggap ninyo bago magpadala ng abuloy.</p></div></div>';
@@ -151,7 +151,7 @@ dialog label.f>span{font-size:15px}
   $('fGift').onsubmit=function(e){e.preventDefault();var n=$('gName').value.trim();$('gErr').textContent='';if(!n)return $('gErr').textContent='Ilagay ang pangalan mo.';var btn=this.querySelector('[type=submit]');btn.disabled=true;tsG.token().then(function(tok){return D.call('/api/p/'+id+'/gifts',{body:{name:n,show:$('gShow').checked,ref:$('gRef').value.trim(),amount:$('gAmt').value,note:$('gNote').value.trim(),turnstile:tok}})}).then(function(){btn.disabled=false;$('dlgGift').close();$('btnGift').textContent='✓ Naipaalam sa pamilya. Salamat sa inyong tulong.';$('btnGift').disabled=true;D.toast('Naipaalam sa pamilya. Maraming salamat.')}).catch(function(e){$('gErr').textContent=e.message;btn.disabled=false;tsG.reset()})};
   $('fReport').onsubmit=function(e){e.preventDefault();var btn=this.querySelector('[type=submit]');btn.disabled=true;$('rErr').textContent='';tsR.token().then(function(tok){return D.call('/api/p/'+id+'/report',{body:{reason:$('rReason').value,details:$('rDetails').value.trim(),turnstile:tok}})}).then(function(){btn.disabled=false;$('dlgReport').close();D.toast('Natanggap ang report. Salamat.')}).catch(function(e){$('rErr').textContent=e.message;btn.disabled=false;tsR.reset()})};
 
-  D.call('/api/p/'+id).then(function(r){P=r;render()}).catch(function(e){app.innerHTML='<main class="wrap"><div class="call info" style="margin-top:30px"><span class="i">🕯️</span><div><b>'+(e.status===404?'Wala ang page na ito.':'Hindi mabuksan ang page.')+'</b><p>'+esc(e.message)+'</p><p><a href="/">Damayan home ›</a></p></div></div></main>'});
+  D.call('/api/p/'+id).then(function(r){P=r;render()}).catch(function(e){app.innerHTML='<main class="wrap"><div class="call info" style="margin-top:30px"><span class="i">💐</span><div><b>'+(e.status===404?'Wala ang page na ito.':'Hindi mabuksan ang page.')+'</b><p>'+esc(e.message)+'</p><p><a href="/">Damayan home ›</a></p></div></div></main>'});
 })();
 </script>
 </body>
