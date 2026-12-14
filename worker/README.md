@@ -28,8 +28,8 @@ Setup in the Cloudflare dashboard (same account as dunong.org and songs-api), ab
 
 ## 3. The website (GitHub Pages) and DNS
 
-1. Repo `marcabisado/damayan` › Settings › Pages › Source: Deploy from branch `main`, folder `/ (root)`. Custom domain: `damayan.dunong.org`. Tick **Enforce HTTPS** once it is verified.
-2. Cloudflare › dunong.org › DNS › Add record: **CNAME** `damayan` → `marcabisado.github.io`, **Proxied (orange cloud) ON**. (Proxied is needed for step 4. SSL/TLS mode for dunong.org should be Full; it already is if the other subdomains work.)
+1. Repo `marcabisado/damayan` › Settings › Pages › Source: Deploy from branch `main`, folder `/ (root)`. Custom domain: `damayan.dunong.org`. GitHub will say the domain is "not eligible for HTTPS": that is expected, because the record is proxied and Cloudflare provides the HTTPS certificate. Leave **Enforce HTTPS** unchecked.
+2. Cloudflare › dunong.org › DNS › Add record: **CNAME** `damayan` → `marcabisado.github.io`, **Proxied (orange cloud) ON**. (Proxied is needed for step 4.) In Cloudflare › SSL/TLS, the mode must be **Full**, not "Full (strict)" (strict gives error 526 with GitHub Pages), and turn on **Edge Certificates › Always Use HTTPS**.
 3. Open https://damayan.dunong.org/ — the homepage should load. Make a test page at /gumawa/ to confirm the API works (then delete it from its admin link).
 
 ## 4. Link previews on Messenger (Worker route on the site)
