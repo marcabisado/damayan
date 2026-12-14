@@ -41,7 +41,8 @@
    Backups (Authorization: Bearer BACKUP_KEY): GET /api/backup, POST /api/backup/run
 */
 
-const DEFAULT_SITE = 'https://damayan.dunong.org';
+const DEFAULT_SITE = 'https://damayan.dunong.org', DEFAULT_API = 'https://damayan-api.dunong.org';
+const apiBase = env => (env.API_ORIGIN || DEFAULT_API).replace(/\/$/, '');
 const ORIGINS = ['https://damayan.dunong.org', 'https://agapay.dunong.org', 'http://localhost:8788', 'http://127.0.0.1:8788'];
 const MAX_IMG = 1600000, HOLD_HOURS = 48, REPORTS_TO_HIDE = 3, PAGES_PER_IP_DAY = 30, POSTS_PER_IP_DAY = 300, RECOVER_PER_IP_DAY = 20;
 
@@ -199,7 +200,7 @@ async function servePage(req, env, id) {
   const esc = v => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const title = live ? (p.status === 'memorial' ? 'Sa alaala ni ' + p.name : 'Lamay ni ' + p.name) + ' · Damayan' : 'Damayan';
   const desc = live ? (p.status === 'memorial' ? 'Alaala at pasasalamat.' : 'Schedule ng lamay, direksyon, pakikiramay at abuloy. Diretso sa pamilya ang abuloy.') : 'Burol & Abuloy page para sa pamilya.';
-  const img = live && p.photo ? site(env) + '/img/' + p.photo : site(env) + '/assets/og.png';
+  const img = live && p.photo ? apiBase(env) + '/img/' + p.photo : site(env) + '/assets/og.png';
   const headTags = `<title>${esc(title)}</title><meta name="robots" content="noindex,nofollow"><meta property="og:type" content="website"><meta property="og:site_name" content="Damayan"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(site(env) + '/p/' + id)}"><meta property="og:image" content="${esc(img)}"><meta name="twitter:card" content="summary_large_image">`;
   const rw = new HTMLRewriter()
     .on('title', { element(e) { e.remove(); } })
@@ -409,7 +410,7 @@ export default {
           const qrName = col === 'qr' ? s(url.searchParams.get('name'), 80) : null;
           if (col === 'qr') await db.prepare('UPDATE pages SET qr = ?, qr_name = ?, qr_updated = ?, updated = ? WHERE id = ?').bind(key, qrName, now, now, id).run();
           else await db.prepare('UPDATE pages SET photo = ?, updated = ? WHERE id = ?').bind(key, now, id).run();
-          return json(req, { key, url: site(env) + '/img/' + key });
+          return json(req, { key, url: apiBase(env) + '/img/' + key });
         }
         if (sub === 'gifts' && req.method === 'POST' && !p[4]) {
           const b = await readJSON(req) || {}; const name = s(b.name, 60); if (!name) return fail(req, 'Ilagay ang pangalan.');
