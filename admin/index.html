@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<!-- Made by Dunong (https://dunong.org). Free to use and share. Keep the visible "Made by Dunong" credit and do not sell it. -->
+<html lang="fil">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin ng pamilya · Damayan</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml"><meta name="theme-color" content="#e3c786">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap"></noscript>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="/assets/damayan.css">
+<style>
+main{padding-top:20px;padding-bottom:60px}
+.leaflet-container{font:inherit}
+.map{height:240px}
+.jump{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.jump a{text-decoration:none;color:var(--ink);background:var(--band);padding:6px 12px;border-radius:999px;font-size:14px;font-weight:600}
+.linkbox{display:block;width:100%;padding:12px 14px;border:2px solid var(--mat);border-radius:12px;background:var(--band);font-weight:600;word-break:break-all;margin:6px 0 10px;text-decoration:none;color:inherit}
+.gift{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.gift:first-child{border-top:0}
+.gift b{display:block}
+.gift .meta{font-size:14px;color:var(--soft)}
+.gift .amt{font-weight:700;white-space:nowrap}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:10px 0}
+.tot div{background:var(--band);border-radius:12px;padding:10px 12px}
+.tot b{display:block;font-size:22px}
+.tot span{font-size:13.5px;color:var(--soft)}
+.srow{display:grid;grid-template-columns:110px 1fr;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.srow .in{min-height:42px;padding:6px 10px}
+.srow .rest{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.srow .rest .full{grid-column:1/-1}
+.pic{display:flex;gap:12px;align-items:center}
+.pic img{width:84px;height:84px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
+.pic input[type=file]{display:none}
+.mine a{display:block;padding:10px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit}
+.pinbig{font-size:30px;letter-spacing:.2em;font-weight:700;text-align:center;max-width:220px}
+.hiddenmsg{opacity:.55}
+.pill{font-size:12.5px;padding:2px 8px;border-radius:999px;background:var(--band);margin-left:6px}
+</style>
+</head>
+<body>
+<!-- dunong-bar --><nav class="dbar" aria-label="Dunong"><style>.dbar{display:block;width:100%;box-sizing:border-box;background:#14386c;color:#fff;font:600 15px/1 Outfit,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;padding:7px max(5vw,16px);position:relative;z-index:5;flex:none}.dbar-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:9px;min-height:28px}.dbar a{color:#fff;text-decoration:none;display:inline-flex;align-items:center;gap:8px}.dbar a:hover{text-decoration:underline;text-underline-offset:3px}.dbar a:focus-visible{outline:2px solid #40e0d0;outline-offset:3px;border-radius:4px}.dbar img{width:28px;height:28px;border-radius:7px;display:block}.dbar-sep{opacity:.5;font-weight:400}.dbar-s:before{content:'';width:10px;height:10px;border-radius:50%;background:var(--dbc);box-shadow:0 0 0 2px rgba(255,255,255,.25)}@media print{.dbar{display:none!important}}</style><div class="dbar-in"><a class="dbar-d" href="https://dunong.org/"><img src="https://dunong.org/assets/logo-96.png" alt="" width="28" height="28">Dunong</a><span class="dbar-sep" aria-hidden="true">/</span><a class="dbar-s" href="https://agapay.dunong.org/" style="--dbc:#e3c786">Agapay</a><span class="dbar-sep" aria-hidden="true">/</span><a class="dbar-s" href="https://damayan.dunong.org/" style="--dbc:#e3c786">Damayan</a></div></nav><!-- /dunong-bar -->
+<header class="top"><div class="top-in"><a class="brand" href="/"><img src="/assets/icon.svg" alt="">Damayan <small>Admin ng pamilya</small></a><a class="made" href="https://dunong.org" target="_blank" rel="noopener">Made by Dunong</a></div></header>
+<main class="wrap" id="app"><p class="muted">Binubuksan…</p></main>
+<footer class="foot"><div class="in"><a href="/">Damayan</a><a href="/pangako/">Pangako (privacy)</a><a href="/guides/">Mga gabay</a><span>Made by <a href="https://dunong.org" target="_blank" rel="noopener">Dunong</a></span></div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="/assets/config.js"></script><script src="/assets/damayan.js"></script>
+<script>
+(function(){
+  var D=window.Dm,esc=D.esc,$=function(id){return document.getElementById(id)},app=$('app');
+  var A=D.adminFromHash(),auth=null,P=null,S={photo:null,qr:null,qrInfo:null};
+
+  /* ---------- no admin link: recovery + my pages ---------- */
+  if(!A){
+    var mine=[];try{mine=JSON.parse(localStorage.getItem('dm-mine')||'[]')}catch(e){}
+    app.innerHTML='<h1 style="font-size:clamp(26px,5vw,36px);margin:10px 0 4px">Admin ng pamilya</h1><p class="muted">Buksan ang <b>admin link</b> na natanggap ninyo nang gawin ang page. Ito ang daan para mabago ang page, makita ang abuloy, at itago o burahin ito.</p>'+
+      (mine.length?'<h2 class="sh">Mga page na ginawa sa device na ito</h2><div class="card mine">'+mine.map(function(m){return '<a href="'+esc(m.adminUrl)+'"><b>'+esc(m.name)+'</b><br><span class="tiny">'+D.ago(m.at)+' · '+esc(m.id)+'</span></a>'}).join('')+'</div>':'')+
+      '<h2 class="sh">Nawala ang admin link?</h2><div class="card"><p style="margin:0 0 4px">Ilagay ang <b>contact number na nasa page</b> at ang <b>PIN ng pamilya</b>. Makakakuha kayo ng bagong admin link (hindi na gagana ang luma).</p><label class="f"><span>Contact number</span><input class="in" id="rPhone" type="tel" placeholder="09XX XXX XXXX"></label><label class="f"><span>PIN</span><input class="in pinbig" id="rPin" inputmode="numeric" maxlength="6"></label><div class="cf-turnstile" id="tsRec"></div><p class="err" id="rErr"></p><div id="rOut"></div><div class="actions"><button class="btn" id="btnRec">Kunin ang bagong admin link</button></div></div>'+
+      '<div class="call info" style="margin-top:18px"><span class="i">💬</span><div><b>Nawala pareho ang link at ang PIN?</b><p>Mag-message sa amin sa <a href="'+esc(window.DAMAYAN.feedback)+'" target="_blank" rel="noopener">Dunong Facebook page</a> gamit ang Facebook account ng contact person na nasa page, o mag-email sa '+esc(window.DAMAYAN.email)+'. Kailangan naming makumpirma na kayo ang pamilya.</p></div></div>';
+    var ts=D.turnstile($('tsRec'));
+    $('btnRec').onclick=function(){$('rErr').textContent='';var btn=this;btn.disabled=true;ts.token().then(function(tok){return D.call('/api/recover',{body:{phone:$('rPhone').value,pin:$('rPin').value.trim(),turnstile:tok}})}).then(function(r){btn.disabled=false;$('rOut').innerHTML=r.pages.map(function(p){return '<p class="ok">Bagong admin link para kay '+esc(p.name)+':</p><a class="linkbox" href="'+esc(p.adminUrl)+'">'+esc(p.adminUrl)+'</a>'}).join('')+'<p class="hint">I-save agad ang bagong link.</p>'}).catch(function(e){btn.disabled=false;$('rErr').textContent=e.message;ts.reset()})};
+    return;
+  }
+
+  /* ---------- PIN gate ---------- */
+  function askPin(msg){
+    app.innerHTML='<h1 style="font-size:clamp(26px,5vw,36px);margin:10px 0 4px">Ilagay ang PIN ng pamilya</h1><p class="muted">Para sa page: <b>'+esc(A.id)+'</b></p><div class="card"><label class="f"><span>PIN</span><input class="in pinbig" id="pinIn" inputmode="numeric" maxlength="6" autofocus></label><p class="err" id="pinErr">'+esc(msg||'')+'</p><div class="actions"><button class="btn" id="pinGo">Buksan ›</button></div></div><p class="hint">Walang PIN? Ang gumawa ng page ang nagtakda nito. <a href="/admin/">Nawala ang link o PIN ›</a></p>';
+    $('pinGo').onclick=function(){var p=$('pinIn').value.trim();if(!/^\d{4,6}$/.test(p))return $('pinErr').textContent='4 hanggang 6 na numero ang PIN.';auth={token:A.token,pin:p};load()};
+    $('pinIn').onkeydown=function(e){if(e.key==='Enter')$('pinGo').click()};
+  }
+  function load(){app.innerHTML='<p class="muted">Binubuksan…</p>';D.call('/api/a/'+A.id,{auth:auth}).then(function(r){P=r;D.pinStore.set(A.id,auth.pin);render()}).catch(function(e){if(e.status===401){D.pinStore.clear(A.id);askPin(e.message)}else app.innerHTML='<div class="call must"><span class="i">⚠️</span><div><b>Hindi mabuksan.</b><p>'+esc(e.message)+'</p></div></div>'})}
+  var savedPin=D.pinStore.get(A.id);
+  if(savedPin){auth={token:A.token,pin:savedPin};load()}else askPin('');
+
+  /* ---------- render ---------- */
+  function sec(id,title){return '<h2 class="sh" id="'+id+'">'+title+'</h2>'}
+  function render(){
+    var mem=P.status==='memorial',hid=P.status==='hidden';
+    var pend=P.gifts.filter(function(g){return g.status==='pending'}),conf=P.gifts.filter(function(g){return g.status==='confirmed'});
+    var total=conf.reduce(function(a,g){return a+(+g.amount||0)},0),ew=conf.filter(function(g){return g.source!=='cash'}).length,cash=conf.filter(function(g){return g.source==='cash'}).length;
+    var s='<h1 style="font-size:clamp(24px,5vw,34px);margin:8px 0 2px">'+esc(P.name)+' <span class="chip '+(hid?'red':mem?'blue':'green')+'">'+(hid?'Nakatago':mem?'Alaala page':'Lamay')+'</span></h1><p class="muted" style="margin:0">Admin ng pamilya. Kayo lang ang nakakakita nito.</p>';
+    s+='<div class="jump"><a href="#" data-jump="abuloy">Abuloy'+(pend.length?' <span class="pill">'+pend.length+' bago</span>':'')+'</a><a href="#" data-jump="wall">Pakikiramay</a><a href="#" data-jump="details">Detalye</a><a href="#" data-jump="sched">Schedule</a><a href="#" data-jump="settings">Status at PIN</a></div>';
+
+    /* alerts */
+    (P.dup_alerts||[]).forEach(function(d){if(d.dup_answer)return;s+='<div class="call must"><span class="i">⚠️</span><div><b>May bagong page na ginawa gamit ang pangalan ng inyong namatay.</b><p>Ginawa ni '+esc(d.creator_name)+(d.creator_rel?' ('+esc(d.creator_rel)+')':'')+' '+D.ago(d.created)+'. Naka-hold ang abuloy QR nito hanggang sumagot kayo.</p><div class="actions"><button class="btn sm" data-dup="'+esc(d.id)+'" data-ours="1">Oo, amin din ito</button><button class="btn sm red" data-dup="'+esc(d.id)+'" data-ours="0">Hindi namin ito: i-report at itago</button></div></div></div>'});
+    if(P.dup_of&&P.qr_hold)s+='<div class="call info"><span class="i">⏳</span><div><b>Naka-hold muna ang inyong abuloy QR.</b><p>May naunang page para sa parehong pangalan (ginawa ni '+esc(P.dup_parent&&P.dup_parent.creator_name||'')+'). Kusang bubukas ang QR pagkatapos ng 48 oras kung walang tutol, o mas maaga kapag kinumpirma ng naunang pamilya o ng moderator. Gumagana na ang lahat ng iba.</p></div></div>';
+    if(hid)s+='<div class="call info"><span class="i">🙈</span><div><b>Nakatago ang page.</b><p>Walang makakabukas nito sa link. I-click ang "Ipakita ulit" sa ibaba kung handa na.</p></div></div>';
+
+    /* share */
+    s+='<div class="card" style="margin-top:14px"><b>Public link na ipapadala sa lahat</b><a class="linkbox" href="'+esc(P.url)+'" target="_blank">'+esc(P.url)+'</a><div class="actions"><button class="btn gold" id="btnPost">📋 Copy ang official na post</button><button class="btn" id="btnShare">Ipadala sa Messenger / FB</button><a class="btn line" href="'+esc(P.url)+'" target="_blank">Tingnan ang page ›</a></div><p class="hint">I-post ito mula sa sarili ninyong account. Sinasabi nito sa lahat na ang link na galing sa inyo ang official.</p></div>';
+
+    /* abuloy */
+    s+=sec('abuloy','💛 Abuloy log');
+    s+='<div class="tot"><div><b>'+D.peso(total)+'</b><span>Kabuuang na-confirm (na may halaga)</span></div><div><b>'+conf.length+'</b><span>Na-confirm: '+ew+' e-wallet, '+cash+' cash</span></div><div><b>'+pend.length+'</b><span>Hindi pa na-verify</span></div></div>';
+    s+='<div class="call info"><span class="i">🔎</span><div><b>I-confirm lang kapag nakita na sa GCash o Maya history ninyo.</b><p>Ang "Hindi pa na-verify" ay mga nagsabing nagpadala sila. Hindi ito resibo. Ikumpara ang reference number at halaga sa wallet ninyo, saka i-tap ang "Natanggap". Ang na-confirm lang ang lalabas sa page (kung pinayagan ng nagbigay) at sa thank-you list.</p></div></div>';
+    if(pend.length){s+='<h3 class="sh">Hindi pa na-verify ('+pend.length+')</h3><div class="card">'+pend.map(giftRow).join('')+'</div>'}
+    s+='<h3 class="sh">Idagdag ang cash na natanggap sa lamay</h3><div class="card"><div class="two"><label class="f"><span>Pangalan</span><input class="in" id="cName" maxlength="60"></label><label class="f"><span>Halaga <em>(optional)</em></span><input class="in" id="cAmt" type="number" min="0" inputmode="numeric" placeholder="₱"></label></div><label class="f"><span>Note <em>(optional)</em></span><input class="in" id="cNote" maxlength="300" placeholder="Hal. Mula sa cell group"></label><label class="switch"><input type="checkbox" id="cShow"><span>Ipakita ang pangalan sa page</span></label><div class="actions"><button class="btn" id="btnCash">Idagdag</button></div></div>';
+    s+='<h3 class="sh">Na-confirm ('+conf.length+')</h3><div class="card">'+(conf.length?conf.map(giftRow).join(''):'<p class="muted" style="margin:0">Wala pa.</p>')+'</div><div class="actions"><a class="btn line" id="btnCsv" href="#">⬇️ I-download ang thank-you list (Excel/CSV)</a></div>';
+
+    /* wall */
+    s+=sec('wall','🤍 Pakikiramay ('+P.messages.length+')');
+    s+='<div class="card">'+(P.messages.length?P.messages.map(function(x){return '<div class="msg'+(x.hidden?' hiddenmsg':'')+'"><b>'+esc(x.name)+(x.hidden?' <span class="chip red">nakatago</span>':'')+'</b><p>'+esc(x.text)+'</p><time>'+D.ago(x.created)+'</time><div style="margin-top:6px"><button class="btn sm line" data-msg="'+x.id+'" data-hide="'+(x.hidden?0:1)+'">'+(x.hidden?'Ipakita':'Itago')+'</button></div></div>'}).join(''):'<p class="muted" style="margin:0">Wala pang mensahe.</p>')+'</div>';
+
+    /* details */
+    s+=sec('details','✏️ Detalye ng page');
+    s+='<div class="card">';
+    s+='<div class="pic">'+(P.photo?'<img src="'+D.img(P.photo)+'" alt="" id="phImg">':'<div class="ph" style="width:84px;height:84px;border-radius:12px;background:var(--band);display:grid;place-items:center;font-size:34px">🕯️</div>')+'<div><label class="btn sm soft">'+(P.photo?'Palitan ang larawan':'Maglagay ng larawan')+'<input type="file" id="phFile" accept="image/*"></label> '+(P.photo?'<button class="btn sm line" id="phDel">Alisin</button>':'')+'<p class="hint" id="phHint"></p></div></div>';
+    s+='<div class="two"><label class="f"><span>Buong pangalan</span><input class="in" id="fName" value="'+esc(P.name)+'" maxlength="120"></label><label class="f"><span>Palayaw</span><input class="in" id="fNick" value="'+esc(P.nick||'')+'" maxlength="60"></label></div>';
+    s+='<div class="two"><label class="f"><span>Kapanganakan</span><input class="in" id="fBorn" type="date" value="'+esc(P.born||'')+'"></label><label class="f"><span>Pagpanaw</span><input class="in" id="fDied" type="date" value="'+esc(P.died)+'"></label></div>';
+    s+='<label class="f"><span>Mensahe o obituary</span><textarea class="in" id="fObit" maxlength="2000">'+esc(P.obit||'')+'</textarea></label>';
+    s+='<label class="f"><span>Address ng lamay</span><input class="in" id="fAddr" value="'+esc(P.addr||'')+'" maxlength="300"></label><div class="row" style="margin-top:8px"><button type="button" class="btn sm soft" id="locMe">📍 Nandito ako</button><button type="button" class="btn sm soft" id="locFind">🔎 Hanapin sa map</button><span class="tiny">o i-tap ang map</span></div><div class="map" id="map" style="margin-top:8px"></div><label class="f"><span>Landmark</span><input class="in" id="fNote" value="'+esc(P.addr_note||'')+'" maxlength="300"></label><label class="switch"><input type="checkbox" id="fShowMap" '+(P.show_map?'checked':'')+'><span>Ipakita ang map sa page</span></label>';
+    s+='<h3 class="sh">Contact person</h3><div class="two"><label class="f"><span>Pangalan</span><input class="in" id="fCName" value="'+esc(P.contact_name||'')+'" maxlength="80"></label><label class="f"><span>Relasyon</span><input class="in" id="fCRel" value="'+esc(P.contact_rel||'')+'" maxlength="60"></label></div><label class="f"><span>Contact number</span><input class="in" id="fCPhone" type="tel" value="'+esc(P.contact_phone||'')+'"></label><p class="hint">Kapag pinalitan ang number, i-set ulit ang PIN sa ibaba para gumana ang "Nawala ang admin link".</p><label class="switch"><input type="checkbox" id="fShowPhone" '+(P.show_phone?'checked':'')+'><span>Ipakita ang number sa page</span></label><label class="f"><span>Facebook / Messenger link ng contact person</span><input class="in" id="fCFb" value="'+esc(P.contact_fb||'')+'" maxlength="200" placeholder="facebook.com/..."></label>';
+    s+='<div class="two"><label class="f"><span>Gumawa ng page</span><input class="in" id="fCrName" value="'+esc(P.creator_name||'')+'" maxlength="80"></label><label class="f"><span>Relasyon</span><input class="in" id="fCrRel" value="'+esc(P.creator_rel||'')+'" maxlength="60"></label></div>';
+    s+='<h3 class="sh">GCash / Maya QR</h3><div class="call must"><span class="i">🛡️</span><div><b>Sarili ninyong QR lang.</b><p>Hindi humahawak ng pera ang Damayan. Ang pangalan sa loob ng QR ang ipapakita sa page.</p></div></div><div class="pic">'+(P.qr?'<img src="'+D.img(P.qr)+'" alt="" style="object-fit:contain;background:#fff">':'')+'<div><label class="btn sm soft">'+(P.qr?'Palitan ang QR':'I-upload ang QR')+'<input type="file" id="qrFile" accept="image/*"></label> '+(P.qr?'<button class="btn sm line" id="qrDel">Alisin</button>':'')+'<p class="hint" id="qrHint">'+(P.qr_name?'Pangalan sa loob ng QR: <b>'+esc(P.qr_name)+'</b>':'')+'</p></div></div><div class="two"><label class="f"><span>Wallet</span><select class="in" id="fWallet"><option value="">Pumili</option><option value="gcash"'+(P.qr_wallet==='gcash'?' selected':'')+'>GCash</option><option value="maya"'+(P.qr_wallet==='maya'?' selected':'')+'>Maya</option><option value="other"'+(P.qr_wallet==='other'?' selected':'')+'>Iba pa</option></select></label><label class="f"><span>Pangalan ng account</span><input class="in" id="fAcct" value="'+esc(P.qr_acct||'')+'" maxlength="80"></label></div>';
+    s+='<p class="err" id="dErr"></p><div class="actions"><button class="btn" id="btnSave">I-save ang detalye</button></div></div>';
+
+    /* schedule */
+    s+=sec('sched','📅 Schedule');
+    s+='<div class="card"><div id="srows">'+P.sched.map(schedRow).join('')+'</div><div class="actions"><button class="btn sm soft" id="btnAddRow">+ Magdagdag ng araw</button><button class="btn" id="btnSched">I-save ang schedule</button></div><label class="f"><span>Petsa ng libing <em>(para sa pagsasara ng abuloy at mga mahalagang araw)</em></span><input class="in" id="fInter" type="date" value="'+esc(P.interred||'')+'"></label><p class="hint">Dalawang araw pagkatapos ng libing, kusang sasara ang abuloy; pagkalipas ng isang linggo, magiging alaala page.</p></div>';
+
+    /* settings */
+    s+=sec('settings','⚙️ Status at PIN');
+    s+='<div class="card"><div class="actions">'+(mem?'<button class="btn line" data-status="wake">Ibalik sa Lamay</button>':'<button class="btn" data-status="memorial">🕊️ Natapos na ang libing: gawing alaala page</button>')+(hid?'<button class="btn" data-status="'+(mem?'memorial':'wake')+'">Ipakita ulit ang page</button>':'<button class="btn line" data-status="hidden">🙈 Itago ang page</button>')+'</div><p class="hint">Kapag ginawang alaala page: sarado na ang abuloy at ang QR, nananatili ang schedule, pakikiramay at mga pangalan ng nagbigay. Kapag itinago: walang makakabukas, pero buo pa ang lahat.</p>';
+    s+='<h3 class="sh">Palitan ang PIN</h3><div class="two"><label class="f"><span>Bagong PIN</span><input class="in pinbig" id="nPin" inputmode="numeric" maxlength="6"></label><label class="f"><span>Ulitin</span><input class="in pinbig" id="nPin2" inputmode="numeric" maxlength="6"></label></div><div class="actions"><button class="btn line" id="btnPin">I-save ang PIN</button></div>';
+    s+='<h3 class="sh">Burahin ang page</h3><div class="call must"><span class="i">🗑️</span><div><b>Hindi na maibabalik.</b><p>Mabubura ang larawan, QR, mensahe at abuloy log sa araw ding ito; ang backup copy ay mabubura pagkalipas ng 30 araw. I-download muna ang thank-you list kung kailangan.</p></div></div><label class="f"><span>I-type ang <b>BURAHIN</b> para kumpirmahin</span><input class="in" id="delConfirm" autocomplete="off"></label><div class="actions"><button class="btn red" id="btnDel">Burahin ang page</button></div></div>';
+    app.innerHTML=s;
+    bind();
+  }
+  function giftRow(g){return '<div class="gift"><div><b>'+esc(g.name)+(g.show?' <span class="chip green">pangalan sa page</span>':'')+'</b><div class="meta">'+(g.source==='cash'?'Cash sa lamay':'E-wallet')+(g.ref?' · Ref '+esc(g.ref):'')+(g.note?' · '+esc(g.note):'')+' · '+D.ago(g.created)+'</div></div><div style="text-align:right"><div class="amt">'+(g.amount!=null?D.peso(g.amount):'<span class="muted">walang halaga</span>')+'</div><div class="row" style="justify-content:flex-end;gap:6px;margin-top:4px">'+(g.status==='pending'?'<button class="btn sm" data-gift="'+g.id+'" data-st="confirmed">✓ Natanggap</button>':'')+'<button class="btn sm line" data-gift="'+g.id+'" data-st="deleted">Alisin</button></div></div></div>'}
+  function schedRow(r){r=r||{kind:'lamay',title:'',date:'',time:'19:00',place:''};return '<div class="srow"><select class="in sk">'+Object.keys(D.kinds).map(function(k){return '<option value="'+k+'"'+(r.kind===k?' selected':'')+'>'+D.kinds[k]+'</option>'}).join('')+'</select><div class="rest"><input class="in sd" type="date" value="'+esc(r.date)+'"><input class="in st" type="time" value="'+esc(r.time||'')+'"><input class="in sti full" placeholder="Pamagat (hal. Huling gabi, Misa)" value="'+esc(r.title||'')+'" maxlength="80"><input class="in sp full" placeholder="Lugar (kung iba sa address ng lamay)" value="'+esc(r.place||'')+'" maxlength="200"><button class="btn sm line full" data-rm>Alisin ang araw na ito</button></div></div>'}
+
+  var map,marker,lat,lng;
+  function bind(){
+    lat=P.lat;lng=P.lng;
+    document.querySelectorAll('[data-jump]').forEach(function(a){a.onclick=function(e){e.preventDefault();var t=$(a.dataset.jump);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})}});
+    $('btnPost').onclick=function(){D.copy(D.officialPost({name:P.name,died:P.died,url:P.url,creator_name:P.creator_name,contact_name:P.contact_name}),'Na-copy ang post. I-paste sa Facebook o Messenger.')};
+    $('btnShare').onclick=function(){D.share('Lamay ni '+P.name,'Schedule ng lamay, direksyon at abuloy na diretso sa pamilya:',P.url)};
+    document.querySelectorAll('[data-dup]').forEach(function(b){b.onclick=function(){var ours=b.dataset.ours==='1';if(!ours&&!confirm('Ire-report at itatago ang page na iyon. Sigurado?'))return;D.call('/api/a/'+A.id+'/dup',{body:{id:b.dataset.dup,ours:ours},auth:auth}).then(load).catch(err)}});
+    document.querySelectorAll('[data-gift]').forEach(function(b){b.onclick=function(){if(b.dataset.st==='deleted'&&!confirm('Alisin ang entry na ito?'))return;D.call('/api/a/'+A.id+'/gifts/'+b.dataset.gift,{body:{status:b.dataset.st},auth:auth}).then(load).catch(err)}});
+    $('btnCash').onclick=function(){var n=$('cName').value.trim();if(!n)return D.toast('Ilagay ang pangalan.');D.call('/api/a/'+A.id+'/gifts',{body:{name:n,amount:$('cAmt').value,note:$('cNote').value.trim(),show:$('cShow').checked},auth:auth}).then(load).catch(err)};
+    $('btnCsv').onclick=function(e){e.preventDefault();fetch(D.api+'/api/a/'+A.id+'/thankyou.csv',{headers:{'Authorization':'Bearer '+auth.token,'X-Pin':auth.pin}}).then(function(r){return r.blob()}).then(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='pasasalamat-'+A.id+'.csv';a.click()}).catch(err)};
+    document.querySelectorAll('[data-msg]').forEach(function(b){b.onclick=function(){D.call('/api/a/'+A.id+'/messages/'+b.dataset.msg,{body:{hidden:+b.dataset.hide},auth:auth}).then(load).catch(err)}});
+    /* images */
+    $('phFile').onchange=function(){var f=this.files[0];if(!f)return;$('phHint').textContent='Ipinapadala…';D.resize(f,1200,.86).then(function(b){return D.call('/api/a/'+A.id+'/img/photo',{method:'PUT',body:b,auth:auth})}).then(load).catch(err)};
+    if($('phDel'))$('phDel').onclick=function(){if(confirm('Alisin ang larawan?'))D.call('/api/a/'+A.id+'/img/photo',{method:'DELETE',auth:auth}).then(load).catch(err)};
+    $('qrFile').onchange=function(){var f=this.files[0];if(!f)return;$('qrHint').textContent='Binabasa ang QR…';var blob;D.resize(f,1000,.92).then(function(b){blob=b;return D.readQR(b)}).then(function(r){var nm=r&&r.info&&r.info.name||'';if(r&&r.info){if(nm&&!$('fAcct').value)$('fAcct').value=nm;if(!$('fWallet').value&&(r.info.wallet==='gcash'||r.info.wallet==='maya'))$('fWallet').value=r.info.wallet}else if(!confirm('Hindi mabasa ang QR sa larawang ito. I-upload pa rin?'))return;return D.call('/api/a/'+A.id+'/img/qr?name='+encodeURIComponent(nm),{method:'PUT',body:blob,auth:auth}).then(function(){return D.call('/api/a/'+A.id,{method:'PUT',body:{qr_wallet:$('fWallet').value,qr_acct:$('fAcct').value.trim()},auth:auth})}).then(load)}).catch(err)};
+    if($('qrDel'))$('qrDel').onclick=function(){if(confirm('Alisin ang QR?'))D.call('/api/a/'+A.id+'/img/qr',{method:'DELETE',auth:auth}).then(load).catch(err)};
+    /* map */
+    if(window.L){map=L.map('map',{scrollWheelZoom:false}).setView(lat?[lat,lng]:[12.88,121.77],lat?16:5);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+    function setPin(a,b,z){lat=a;lng=b;if(!map)return;if(!marker){marker=L.marker([a,b],{draggable:true}).addTo(map);marker.on('dragend',function(){var p=marker.getLatLng();lat=p.lat;lng=p.lng})}else marker.setLatLng([a,b]);if(z)map.setView([a,b],z)}
+    if(lat)setPin(lat,lng);map.on('click',function(e){setPin(e.latlng.lat,e.latlng.lng)})}else{$('map').style.display='none'}
+    $('locMe').onclick=function(){navigator.geolocation&&navigator.geolocation.getCurrentPosition(function(p){setPin(p.coords.latitude,p.coords.longitude,17)},function(){D.toast('Hindi makuha ang location.')},{enableHighAccuracy:true,timeout:12000})};
+    $('locFind').onclick=function(){var q=$('fAddr').value.trim();if(!q)return;fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ph&q='+encodeURIComponent(q)).then(function(r){return r.json()}).then(function(a){if(!a.length)return D.toast('Hindi nahanap. I-tap ang map.');setPin(+a[0].lat,+a[0].lon,17)}).catch(function(){D.toast('Hindi mahanap ngayon.')})};
+    $('btnSave').onclick=function(){$('dErr').textContent='';var body={name:$('fName').value.trim(),nick:$('fNick').value.trim(),born:$('fBorn').value||null,died:$('fDied').value,obit:$('fObit').value.trim(),addr:$('fAddr').value.trim(),lat:lat,lng:lng,addr_note:$('fNote').value.trim(),show_map:$('fShowMap').checked,contact_name:$('fCName').value.trim(),contact_rel:$('fCRel').value.trim(),show_phone:$('fShowPhone').checked,contact_fb:$('fCFb').value.trim(),creator_name:$('fCrName').value.trim(),creator_rel:$('fCrRel').value.trim(),qr_wallet:$('fWallet').value,qr_acct:$('fAcct').value.trim()};if($('fCPhone').value.replace(/\D/g,'')!==(P.contact_phone||''))body.contact_phone=$('fCPhone').value;if(!body.name)return $('dErr').textContent='Kailangan ang pangalan.';D.call('/api/a/'+A.id,{method:'PUT',body:body,auth:auth}).then(function(r){D.toast(r.note||'Na-save.');load()}).catch(function(e){$('dErr').textContent=e.message})};
+    /* schedule */
+    $('btnAddRow').onclick=function(){$('srows').insertAdjacentHTML('beforeend',schedRow());bindRm()};
+    function bindRm(){document.querySelectorAll('[data-rm]').forEach(function(b){b.onclick=function(){b.closest('.srow').remove()}})}bindRm();
+    $('btnSched').onclick=function(){var rows=[].map.call(document.querySelectorAll('.srow'),function(r){return {kind:r.querySelector('.sk').value,date:r.querySelector('.sd').value,time:r.querySelector('.st').value,title:r.querySelector('.sti').value.trim(),place:r.querySelector('.sp').value.trim()}}).filter(function(r){return r.date});var inter=$('fInter').value;var q=D.call('/api/a/'+A.id+'/sched',{method:'PUT',body:rows,auth:auth});if(inter!==(P.interred||''))q=q.then(function(){return D.call('/api/a/'+A.id,{method:'PUT',body:{interred:inter||null},auth:auth})});q.then(function(){D.toast('Na-save ang schedule.');load()}).catch(err)};
+    /* status */
+    document.querySelectorAll('[data-status]').forEach(function(b){b.onclick=function(){var st=b.dataset.status;if(st==='memorial'&&!confirm('Gagawing alaala page: sarado na ang abuloy at QR. Tuloy?'))return;D.call('/api/a/'+A.id+'/status',{body:{status:st,interred:st==='memorial'?($('fInter').value||D.today()):undefined},auth:auth}).then(load).catch(err)}});
+    $('btnPin').onclick=function(){var p=$('nPin').value.trim();if(!/^\d{4,6}$/.test(p))return D.toast('4 hanggang 6 na numero.');if(p!==$('nPin2').value.trim())return D.toast('Hindi magkapareho.');D.call('/api/a/'+A.id+'/pin',{body:{pin:p},auth:auth}).then(function(){auth.pin=p;D.pinStore.set(A.id,p);D.toast('Napalitan ang PIN. Sabihin sa pamilya.')}).catch(err)};
+    $('btnDel').onclick=function(){if($('delConfirm').value.trim()!=='BURAHIN')return D.toast('I-type ang BURAHIN.');if(!confirm('Buburahin na ang page ni '+P.name+'. Hindi na maibabalik. Sigurado?'))return;D.call('/api/a/'+A.id,{method:'DELETE',body:{confirm:'BURAHIN'},auth:auth}).then(function(){try{var mine=JSON.parse(localStorage.getItem('dm-mine')||'[]').filter(function(m){return m.id!==A.id});localStorage.setItem('dm-mine',JSON.stringify(mine))}catch(e){}app.innerHTML='<div class="call safe" style="margin-top:30px"><span class="i">🕊️</span><div><b>Binura na ang page.</b><p>Salamat sa paggamit ng Damayan. Nakikiramay kami sa inyong pamilya.</p><p><a href="/">Damayan home ›</a></p></div></div>'}).catch(err)};
+  }
+  function err(e){D.toast(e.message,4000)}
+})();
+</script>
+<!-- dunong-family --><nav class="dfam" aria-label="Dunong sites"><style>.dfam{border-top:1px solid rgba(127,140,150,.28);padding:22px max(5vw,16px) 26px;font:14px/1.45 system-ui,sans-serif;color:inherit}.dfam-in{max-width:980px;margin:0 auto}.dfam-h{margin:0 0 10px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;opacity:.72}.dfam-h a{color:inherit;font-weight:700}.dfam ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.dfam li>*{display:block;height:100%;box-sizing:border-box;padding:10px 12px;border:1px solid rgba(127,140,150,.28);border-left:4px solid var(--dfc);border-radius:10px;color:inherit;text-decoration:none}.dfam a.dfam-c:hover,.dfam a.dfam-c:focus-visible{background:rgba(127,140,150,.10)}.dfam b{display:block;font-size:15px}.dfam b img{width:20px;height:20px;border-radius:5px;vertical-align:-4px;margin-right:7px}.dfam span{display:block;opacity:.75}.dfam em{font-style:normal;font-size:12px;opacity:.7}.dfam-fb{margin:12px 0 0;font-size:13.5px;opacity:.85}.dfam-fb a{color:inherit;font-weight:700}@media print{.dfam{display:none!important}}</style><div class="dfam-in"><p class="dfam-h">Bahagi ng <a href="https://dunong.org/">Dunong</a></p><ul><li style="--dfc:#ffb733"><a class="dfam-c" href="https://balita.dunong.org/"><b><img src="https://dunong.org/assets/strands/balita-128.png" alt="" width="20" height="20">Balitang Panalo</b><span>Good news para sa bawat Pilipino, araw-araw</span></a></li><li style="--dfc:#63cccb"><a class="dfam-c" href="https://basa.dunong.org/"><b><img src="https://dunong.org/assets/strands/basa-128.png" alt="" width="20" height="20">Dunong Basa</b><span>Bible-based reading practice para sa mga bata</span></a></li><li style="--dfc:#e3c786"><a class="dfam-c" href="https://agapay.dunong.org/"><b><img src="https://dunong.org/assets/strands/agapay-128.png" alt="" width="20" height="20">Dunong Agapay</b><span>Libreng tools para sa church, school at iba pang organization</span></a></li><li style="--dfc:#8fcf6a"><a class="dfam-c" href="https://laro.dunong.org/"><b><img src="https://dunong.org/assets/strands/laro-128.png" alt="" width="20" height="20">Dunong Laro</b><span>Libreng Bible games para sa mga bata at kabataan</span></a></li><li style="--dfc:#d9684f"><a class="dfam-c" href="https://bantay.dunong.org/"><b><img src="https://dunong.org/assets/strands/bantay-128.png" alt="" width="20" height="20">Dunong Bantay</b><span>Libreng gabay laban sa scam para sa bawat Pilipino</span></a></li></ul><p class="dfam-fb">May mali o suggestion? <a href="https://dunong.org/feedback/?page=https%3A%2F%2Fdamayan.dunong.org%2Fadmin%2F">Sabihin sa amin ›</a></p></div></nav><!-- /dunong-family -->
+</body>
+</html>

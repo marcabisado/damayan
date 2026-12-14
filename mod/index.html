@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fil">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moderator · Damayan</title><meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml"><meta name="theme-color" content="#e3c786">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/assets/damayan.css">
+<style>main{padding-top:20px;padding-bottom:60px}.pg{padding:12px 0;border-top:1px solid var(--line)}.pg:first-child{border-top:0}.pg b a{color:inherit}.pg .meta{font-size:14px;color:var(--soft)}.pg .actions{margin-top:8px}.pg .actions .btn{flex:0 0 auto}</style>
+</head>
+<body>
+<header class="top"><div class="top-in"><a class="brand" href="/"><img src="/assets/icon.svg" alt="">Damayan <small>Moderator</small></a><a class="made" href="https://dunong.org" target="_blank" rel="noopener">Made by Dunong</a></div></header>
+<main class="wrap" id="app"></main>
+<script src="/assets/config.js"></script><script src="/assets/damayan.js"></script>
+<script>
+(function(){
+  var D=window.Dm,esc=D.esc,$=function(id){return document.getElementById(id)},app=$('app');
+  var key='';try{key=sessionStorage.getItem('dm-mod')||''}catch(e){}
+  function ask(msg){app.innerHTML='<h1 style="font-size:28px">Moderator</h1><div class="card"><label class="f"><span>MOD_KEY</span><input class="in" id="k" type="password"></label><p class="err">'+esc(msg||'')+'</p><div class="actions"><button class="btn" id="go">Buksan</button></div></div>';$('go').onclick=function(){key=$('k').value.trim();try{sessionStorage.setItem('dm-mod',key)}catch(e){}load()}}
+  function call(path,body){return D.call(path,{body:body,headers:{}}).catch(function(e){throw e})}
+  function api(path,body){var h={'Authorization':'Bearer '+key,'Accept':'application/json'};if(body)h['Content-Type']='application/json';return fetch(D.api+path,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||r.status);return j})})}
+  function load(){app.innerHTML='<p class="muted">Loading…</p>';api('/api/mod').then(render).catch(function(e){ask(e.message)})}
+  function pageRow(p,kind){var pub=D.site+'/p/'+p.id;return '<div class="pg"><b><a href="'+pub+'" target="_blank">'+esc(p.name)+'</a> <span class="chip">'+esc(p.status)+'</span>'+(p.reports?' <span class="chip red">'+p.reports+' report'+(p.reports>1?'s':'')+'</span>':'')+'</b><div class="meta">Ginawa ni '+esc(p.creator_name)+(p.creator_rel?' ('+esc(p.creator_rel)+')':'')+' · '+D.ago(p.created)+' · pumanaw '+esc(p.died)+'</div>'+(kind==='held'?'<div class="meta">Duplicate ng <a href="'+D.site+'/p/'+esc(p.dup_of)+'" target="_blank">'+esc(p.dup_of)+'</a> (ginawa ni '+esc(p.orig_creator||'')+(p.orig_rel?', '+esc(p.orig_rel):'')+' '+D.ago(p.orig_created||0)+') · sagot: '+esc(p.dup_answer||'wala pa')+'</div>':'')+(p.reasons&&p.reasons.length?'<ul class="meta" style="margin:4px 0;padding-left:1.2em">'+p.reasons.map(function(r){return '<li>'+esc(r.reason)+(r.details?': '+esc(r.details):'')+' · '+D.ago(r.created)+'</li>'}).join('')+'</ul>':'')+
+    '<div class="actions">'+(kind==='held'?'<button class="btn sm" data-a="release" data-id="'+esc(p.id)+'">Buksan ang QR</button>':'')+(p.status==='hidden'?'<button class="btn sm" data-a="unhide" data-id="'+esc(p.id)+'">Ipakita ulit</button>':'<button class="btn sm line" data-a="hide" data-id="'+esc(p.id)+'">Itago</button>')+'<button class="btn sm line" data-a="clear" data-id="'+esc(p.id)+'">Clear reports</button><button class="btn sm line" data-a="verify" data-id="'+esc(p.id)+'">Verified by…</button><button class="btn sm red" data-a="delete" data-id="'+esc(p.id)+'">Burahin</button></div></div>'}
+  function render(r){
+    app.innerHTML='<h1 style="font-size:28px;margin:8px 0 2px">Moderator</h1><p class="muted">'+r.totals.n+' pages · '+(r.totals.wake||0)+' lamay · '+(r.totals.memorial||0)+' alaala · '+(r.totals.hidden||0)+' nakatago</p>'+
+      '<h2 class="sh">Naka-hold na QR (duplicates) · '+r.held.length+'</h2><div class="card">'+(r.held.length?r.held.map(function(p){return pageRow(p,'held')}).join(''):'<p class="muted" style="margin:0">Wala.</p>')+'</div>'+
+      '<h2 class="sh">May report · '+r.reported.length+'</h2><div class="card">'+(r.reported.length?r.reported.map(function(p){return pageRow(p,'rep')}).join(''):'<p class="muted" style="margin:0">Wala.</p>')+'</div>'+
+      '<h2 class="sh">Verify o hanapin ang page</h2><div class="card"><label class="f"><span>Page id (galing sa link, hal. juan-dela-cruz-x7k2)</span><input class="in" id="vid"></label><label class="f"><span>Verified by (hal. Born in Zion Community Church, Brgy. San Isidro)</span><input class="in" id="vby"></label><div class="actions"><button class="btn" id="vgo">I-set ang Verified badge</button><button class="btn line" id="vclr">Alisin ang badge</button></div></div><div class="actions"><button class="btn line" id="reload">I-refresh</button><button class="btn line" id="out">Logout</button></div>';
+    document.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){var a=b.dataset.a,body={action:a};if(a==='verify'){var by=prompt('Verified by (pangalan ng church o barangay):');if(by==null)return;body.by=by}if(a==='delete'&&!confirm('Burahin ang page '+b.dataset.id+'?'))return;api('/api/mod/'+b.dataset.id,body).then(load).catch(function(e){D.toast(e.message)})}});
+    $('vgo').onclick=function(){api('/api/mod/'+$('vid').value.trim(),{action:'verify',by:$('vby').value.trim()}).then(function(){D.toast('Na-set.')}).catch(function(e){D.toast(e.message)})};
+    $('vclr').onclick=function(){api('/api/mod/'+$('vid').value.trim(),{action:'verify',by:''}).then(function(){D.toast('Inalis.')}).catch(function(e){D.toast(e.message)})};
+    $('reload').onclick=load;$('out').onclick=function(){try{sessionStorage.removeItem('dm-mod')}catch(e){}key='';ask('')};
+  }
+  key?load():ask('');
+})();
+</script>
+</body>
+</html>

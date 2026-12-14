@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<!-- Made by Dunong (https://dunong.org). Free to use and share. Keep the visible "Made by Dunong" credit and do not sell it. -->
+<html lang="fil">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Damayan: Libreng Burol &amp; Abuloy Page para sa Pamilyang May Lamay</title>
+<meta name="description" content="Gumawa ng page ng lamay sa 2 minuto: schedule ng burol, direksyon, pakikiramay wall, at abuloy na diretso sa GCash o Maya ng pamilya. Libre, walang app, walang account.">
+<link rel="canonical" href="https://damayan.dunong.org/">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/icon-180.png"><meta name="theme-color" content="#e3c786">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Damayan"><meta property="og:title" content="Damayan: libreng Burol &amp; Abuloy page para sa pamilya"><meta property="og:description" content="Isang link para sa lamay: schedule, direksyon, pakikiramay, at abuloy na diretso sa pamilya. Libre, walang app, walang account."><meta property="og:url" content="https://damayan.dunong.org/"><meta property="og:image" content="https://damayan.dunong.org/assets/og.png"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Damayan","alternateName":"Burol & Abuloy page","url":"https://damayan.dunong.org/","applicationCategory":"LifestyleApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"PHP"},"description":"Libreng page ng lamay para sa pamilyang Pilipino: schedule ng burol, direksyon, pakikiramay wall, at abuloy na diretso sa e-wallet ng pamilya.","publisher":{"@type":"Organization","name":"Dunong","url":"https://dunong.org"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Dumadaan ba sa Damayan ang abuloy?","acceptedAnswer":{"@type":"Answer","text":"Hindi. Hindi kailanman humahawak ng pera ang Damayan. Ipinapakita lang nito ang sariling GCash o Maya QR ng pamilya; ang pera ay diretso mula sa app ng nagbibigay papunta sa account ng pamilya."}},{"@type":"Question","name":"Kailangan ba ng account o app?","acceptedAnswer":{"@type":"Answer","text":"Hindi. Gumagawa ang pamilya ng page sa browser, nakakakuha ng public link at ng private admin link na may PIN. Binubuksan ng mga nakikiramay ang link nang walang login."}},{"@type":"Question","name":"Lumalabas ba sa Google ang page ng lamay?","acceptedAnswer":{"@type":"Answer","text":"Hindi. Hindi ini-index ang page ng bawat lamay at hindi mahuhulaan ang address nito. Ang may link lang ang makakabukas. Puwedeng itago o burahin ng pamilya anumang oras."}},{"@type":"Question","name":"Magkano ang Damayan?","acceptedAnswer":{"@type":"Answer","text":"Libre. Walang bayad, walang subscription, at walang ads sa page ng lamay. Gawa ito ng Dunong para sa mga pamilyang Pilipino."}}]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap"></noscript>
+<link rel="stylesheet" href="/assets/damayan.css">
+<style>
+.hero .cta{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 0}
+.hero .cta .btn.big{flex:1 1 260px}
+.hero .nosign{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 8px}
+.hero .nosign li{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.55);font-weight:600;font-size:14.5px;border:1px solid rgba(43,36,20,.18)}
+.hero .nosign li::before{content:'\2713';font-weight:800;color:#2f7a3a}
+@media(prefers-color-scheme:dark){.hero .nosign li{background:rgba(0,0,0,.25)}}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:14px 0 0}
+.three .card{padding:16px}
+.three .card .i{font-size:28px}
+.three .card b{display:block;font-size:17px;margin:6px 0 4px}
+.three .card p{margin:0;color:var(--soft);font-size:15px}
+.how{counter-reset:h;list-style:none;padding:0;margin:0}
+.how li{display:grid;grid-template-columns:auto 1fr;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.how li:first-child{border-top:0}
+.how li::before{counter-increment:h;content:counter(h);display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--ink);color:var(--mat);font-weight:700}
+.how b{display:block;font-size:17px}
+.how p{margin:3px 0 0;color:var(--soft);font-size:15.5px}
+.ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px}
+.ggrid a{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;text-decoration:none;color:inherit}
+.ggrid a b{display:block;font-size:16.5px;line-height:1.25}
+.ggrid a span{display:block;color:var(--soft);font-size:14.5px;margin-top:4px}
+.ggrid a:hover{border-color:var(--mat)}
+details{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0;background:var(--card)}
+summary{font-weight:600;cursor:pointer}
+details p{margin:8px 0 0;color:var(--soft)}
+.sample{border:2px dashed var(--mat);border-radius:16px;padding:14px;margin:14px 0 0;background:var(--card)}
+</style>
+<!--lan--><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "77a8cf904a3b4189ab30166551de8e02"}'></script><!--/lan-->
+</head>
+<body>
+<!-- dunong-bar --><nav class="dbar" aria-label="Dunong"><style>.dbar{display:block;width:100%;box-sizing:border-box;background:#14386c;color:#fff;font:600 15px/1 Outfit,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;padding:7px max(5vw,16px);position:relative;z-index:5;flex:none}.dbar-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:9px;min-height:28px}.dbar a{color:#fff;text-decoration:none;display:inline-flex;align-items:center;gap:8px}.dbar a:hover{text-decoration:underline;text-underline-offset:3px}.dbar a:focus-visible{outline:2px solid #40e0d0;outline-offset:3px;border-radius:4px}.dbar img{width:28px;height:28px;border-radius:7px;display:block}.dbar-sep{opacity:.5;font-weight:400}.dbar-s:before{content:'';width:10px;height:10px;border-radius:50%;background:var(--dbc);box-shadow:0 0 0 2px rgba(255,255,255,.25)}@media print{.dbar{display:none!important}}</style><div class="dbar-in"><a class="dbar-d" href="https://dunong.org/"><img src="https://dunong.org/assets/logo-96.png" alt="" width="28" height="28">Dunong</a><span class="dbar-sep" aria-hidden="true">/</span><a class="dbar-s" href="https://agapay.dunong.org/" style="--dbc:#e3c786">Agapay</a><span class="dbar-sep" aria-hidden="true">/</span><a class="dbar-s" href="https://damayan.dunong.org/" style="--dbc:#e3c786">Damayan</a></div></nav><!-- /dunong-bar -->
+<header class="hero">
+  <div class="hero-in">
+    <small>Damayan · Burol &amp; Abuloy page</small>
+    <h1>Isang link para sa lamay. Diretso sa pamilya ang abuloy.</h1>
+    <p>Gumawa ng page ng lamay sa dalawang minuto: schedule ng burol, direksyon, pakikiramay wall, at ang sariling GCash o Maya QR ng pamilya. I-share sa Messenger. Walang app, walang account, walang bayad.</p>
+    <ul class="nosign" aria-label="Walang kailangan"><li>Libre</li><li>Walang sign-up</li><li>Walang password na makakalimutan</li><li>Hindi humahawak ng pera</li></ul>
+    <div class="cta">
+      <a class="btn big" href="/gumawa/">Gumawa ng page ng lamay ›</a>
+      <a class="btn big line" href="/admin/">May page na ako (admin) ›</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <h2 class="sh">Bakit Damayan</h2>
+  <p>Madalas, sa bahay ginagawa ang lamay, at may mga burol na umaabot nang higit isang linggo dahil kulang pa ang abuloy para sa libing. Samantala, tinatanong ng mga kaibigan sa Messenger ang parehong bagay: <i>saan, kailan, paano makakatulong?</i> Isang page ang sagot sa lahat, at napupunta ang abuloy sa pamilya mismo, hindi sa kahit kanino.</p>
+  <div class="three">
+    <div class="card"><span class="i" aria-hidden="true">🕯️</span><b>Para sa pamilya</b><p>Isang page lang ang ipapadala sa lahat. Nakikita ninyo kung sino ang nagpadala at kung magkano ang natanggap, at kayo lang ang nakakakita ng halaga.</p></div>
+    <div class="card"><span class="i" aria-hidden="true">🙏</span><b>Para sa nakikiramay</b><p>Buksan ang link, walang login. Schedule, direksyon, pakikiramay, at abuloy na diretso sa QR ng pamilya.</p></div>
+    <div class="card"><span class="i" aria-hidden="true">⛪</span><b>Para sa church o barangay</b><p>Puwedeng i-verify ng pastor o kapitan ang page ng pamilya para alam ng lahat na totoo ito.</p></div>
+  </div>
+
+  <h2 class="sh">Paano gumagana</h2>
+  <ol class="how">
+    <li><div><b>Gumawa ng page ang pamilya (2 minuto)</b><p>Pangalan at larawan ng pumanaw, address ng lamay na may map pin, schedule ng lamay at libing, contact person, at ang sarili ninyong GCash o Maya QR (optional). Makakakuha kayo ng public link at ng private admin link na may PIN.</p></div></li>
+    <li><div><b>Buksan ng mga nakikiramay ang link</b><p>Makikita nila ang schedule, makakakuha ng direksyon, mag-iiwan ng mensahe sa Pakikiramay wall, at makakapagpadala ng abuloy sa pamamagitan ng QR ng pamilya. Pagkatapos, ipapaalam nila sa pamilya na nagpadala sila.</p></div></li>
+    <li><div><b>Pamilya lang ang nakakakita ng abuloy log</b><p>Nakalista ang mga nagpadala at ang cash na natanggap sa lamay, para madaling pasalamatan ang bawat isa. Pagkatapos ng libing, nagiging alaala page ito.</p></div></li>
+  </ol>
+
+  <h2 class="sh">Ligtas ba?</h2>
+  <div class="call must"><span class="i" aria-hidden="true">🛡️</span><div><b>Hindi kailanman humahawak ng pera ang Damayan.</b><p>Walang "Pay" button dito. Ang ipinapakita lang ay ang QR na in-upload mismo ng pamilya, at ang pangalan ng account na nakasulat sa loob ng QR. Ang pera ay diretso mula sa GCash o Maya app ng nagbibigay papunta sa account ng pamilya.</p></div></div>
+  <div class="call info"><span class="i" aria-hidden="true">🔗</span><div><b>Tanggapin lang ang link na galing mismo sa account ng pamilya.</b><p>Bawat page ay may nakasulat na gumawa nito at kung kanino galing ang official na link. Kung ibang account ang nagpadala ng link, huwag magpadala ng abuloy, at i-report.</p></div></div>
+  <div class="call safe"><span class="i" aria-hidden="true">🔒</span><div><b>Hindi lumalabas sa Google ang page ng lamay.</b><p>Ang may link lang ang makakabukas. Kayo lang ang nakakakita ng halaga ng abuloy. Puwedeng itago o burahin ng pamilya ang page anumang oras.</p></div></div>
+  <p class="muted">Basahin ang buong <a href="/pangako/">Pangako ng Damayan</a> (privacy at kaligtasan, sa simpleng salita).</p>
+
+  <h2 class="sh">Mga gabay para sa pamilyang namatayan</h2>
+  <p class="muted">Tulong mula sa gobyerno at mga praktikal na gabay sa lamay. Libre at Taglish.</p>
+  <div class="ggrid">
+    <a href="/guides/free-funeral-services-act/"><b>Ano ang sakop ng Free Funeral Services Act (RA 12309)</b><span>Libreng kabaong, embalming, libing o cremation para sa mahihirap na pamilya. Sino ang puwede at ano ang dadalhin.</span></a>
+    <a href="/guides/dswd-burial-assistance/"><b>Paano mag-apply ng DSWD burial assistance (AICS)</b><span>Requirements, saan pupunta, ano ang mangyayari sa interview, at mga tip para mabilis.</span></a>
+    <a href="/guides/sss-gsis-pagibig-death-benefits/"><b>SSS, GSIS at Pag-IBIG: funeral at death benefits</b><span>Magkano ang makukuha depende sa membership ng pumanaw, at paano i-claim.</span></a>
+    <a href="/guides/death-certificate-burial-permit/"><b>Death certificate at burial permit: paano kunin</b><span>Mula bahay o ospital hanggang Civil Registry, at ang PSA copy para sa mga claim.</span></a>
+    <a href="/guides/gastos-sa-burol-at-libing/"><b>Magkano ang gastos sa burol at libing</b><span>Karaniwang presyo ng funeral home, tent at upuan, pagkain, at sementeryo, at kung saan kukuha ng tulong.</span></a>
+    <a href="/guides/pakikiramay-message/"><b>Halimbawa ng pakikiramay message</b><span>Maikli, taos-puso, Tagalog at English, para sa Messenger, card o sa Pakikiramay wall.</span></a>
+    <a href="/guides/programa-sa-lamay/"><b>Programa sa lamay: prayer service at eulogy</b><span>Simpleng order ng isang gabi ng lamay, mga awit at pagbasa, at tips sa eulogy.</span></a>
+  </div>
+
+  <h2 class="sh">Mga madalas itanong</h2>
+  <details><summary>Dumadaan ba sa Damayan ang abuloy?</summary><p>Hindi. Hindi kailanman humahawak ng pera ang Damayan. Ipinapakita lang nito ang sariling GCash o Maya QR ng pamilya; ang pera ay diretso mula sa app ng nagbibigay papunta sa account ng pamilya.</p></details>
+  <details><summary>Paano ko malalaman na totoo ang page at hindi scam?</summary><p>Nakasulat sa page kung sino ang gumawa nito at kung saang account galing ang official na link. Kapag na-scan ang QR, ipinapakita ng GCash o Maya app ang pangalan ng tatanggap: dapat tugma sa pangalan ng pamilya na nasa page. Puwede ring i-verify ng church o barangay ang page. May Report button sa ibaba ng bawat page.</p></details>
+  <details><summary>Paano kung nawala ang admin link o PIN?</summary><p>Sa <a href="/admin/">admin page</a>, ilagay ang contact number na nasa page at ang PIN para makakuha ng bagong admin link. Kung pareho ang nawala, mag-message sa amin.</p></details>
+  <details><summary>Kailangan ba ng app o account?</summary><p>Hindi. Lahat ay sa browser. Walang password na makakalimutan; may PIN lang ang pamilya para sa admin link.</p></details>
+  <details><summary>Gaano katagal nananatili ang page?</summary><p>Pagkatapos ng libing, sarado na ang abuloy at nagiging alaala page ito, na nananatili hangga't gusto ng pamilya. Puwedeng itago o burahin anumang oras mula sa admin link.</p></details>
+  <details><summary>Libre ba talaga? May ads ba?</summary><p>Libre, at walang ads sa page ng lamay. Gawa ito ng <a href="https://dunong.org" target="_blank" rel="noopener">Dunong</a>, kasama ang ibang libreng tools para sa church sa <a href="https://agapay.dunong.org/">Dunong Agapay</a>.</p></details>
+
+  <div class="sample">
+    <b>Para sa church o barangay:</b> puwede ninyong i-share ang <a href="/">damayan.dunong.org</a> sa mga pamilyang namatayan, o idagdag sa inyong website. Libre itong gamitin at i-embed basta nananatili ang "Made by Dunong".
+  </div>
+</main>
+
+<footer class="foot"><div class="in"><a href="/gumawa/">Gumawa ng page</a><a href="/admin/">Admin</a><a href="/pangako/">Pangako (privacy)</a><a href="/guides/">Mga gabay</a><a href="https://agapay.dunong.org/">Dunong Agapay</a><span>Made by <a href="https://dunong.org" target="_blank" rel="noopener">Dunong</a></span></div></footer>
+<!-- dunong-family --><nav class="dfam" aria-label="Dunong sites"><style>.dfam{border-top:1px solid rgba(127,140,150,.28);padding:22px max(5vw,16px) 26px;font:14px/1.45 system-ui,sans-serif;color:inherit}.dfam-in{max-width:980px;margin:0 auto}.dfam-h{margin:0 0 10px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;opacity:.72}.dfam-h a{color:inherit;font-weight:700}.dfam ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.dfam li>*{display:block;height:100%;box-sizing:border-box;padding:10px 12px;border:1px solid rgba(127,140,150,.28);border-left:4px solid var(--dfc);border-radius:10px;color:inherit;text-decoration:none}.dfam a.dfam-c:hover,.dfam a.dfam-c:focus-visible{background:rgba(127,140,150,.10)}.dfam b{display:block;font-size:15px}.dfam b img{width:20px;height:20px;border-radius:5px;vertical-align:-4px;margin-right:7px}.dfam span{display:block;opacity:.75}.dfam em{font-style:normal;font-size:12px;opacity:.7}.dfam-fb{margin:12px 0 0;font-size:13.5px;opacity:.85}.dfam-fb a{color:inherit;font-weight:700}@media print{.dfam{display:none!important}}</style><div class="dfam-in"><p class="dfam-h">Bahagi ng <a href="https://dunong.org/">Dunong</a></p><ul><li style="--dfc:#ffb733"><a class="dfam-c" href="https://balita.dunong.org/"><b><img src="https://dunong.org/assets/strands/balita-128.png" alt="" width="20" height="20">Balitang Panalo</b><span>Good news para sa bawat Pilipino, araw-araw</span></a></li><li style="--dfc:#63cccb"><a class="dfam-c" href="https://basa.dunong.org/"><b><img src="https://dunong.org/assets/strands/basa-128.png" alt="" width="20" height="20">Dunong Basa</b><span>Bible-based reading practice para sa mga bata</span></a></li><li style="--dfc:#e3c786"><a class="dfam-c" href="https://agapay.dunong.org/"><b><img src="https://dunong.org/assets/strands/agapay-128.png" alt="" width="20" height="20">Dunong Agapay</b><span>Libreng tools para sa church, school at iba pang organization</span></a></li><li style="--dfc:#8fcf6a"><a class="dfam-c" href="https://laro.dunong.org/"><b><img src="https://dunong.org/assets/strands/laro-128.png" alt="" width="20" height="20">Dunong Laro</b><span>Libreng Bible games para sa mga bata at kabataan</span></a></li><li style="--dfc:#d9684f"><a class="dfam-c" href="https://bantay.dunong.org/"><b><img src="https://dunong.org/assets/strands/bantay-128.png" alt="" width="20" height="20">Dunong Bantay</b><span>Libreng gabay laban sa scam para sa bawat Pilipino</span></a></li></ul><p class="dfam-fb">May mali o suggestion? <a href="https://dunong.org/feedback/?page=https%3A%2F%2Fdamayan.dunong.org%2F">Sabihin sa amin ›</a></p></div></nav><!-- /dunong-family -->
+</body>
+</html>

@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /p/
+Disallow: /admin/
+Disallow: /mod/
+
+Sitemap: https://damayan.dunong.org/sitemap.xml

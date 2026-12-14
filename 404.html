@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<!-- Made by Dunong (https://dunong.org). Free to use and share. Keep the visible "Made by Dunong" credit and do not sell it. -->
+<html lang="fil">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lamay · Damayan</title>
+<meta name="robots" content="noindex,nofollow">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Damayan"><meta property="og:title" content="Lamay · Damayan"><meta property="og:description" content="Schedule ng lamay, direksyon, pakikiramay at abuloy na diretso sa pamilya."><meta property="og:image" content="https://damayan.dunong.org/assets/og.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml"><meta name="theme-color" content="#e3c786">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap"></noscript>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="/assets/damayan.css">
+<style>
+main{padding-top:20px;padding-bottom:40px}
+.head{background:var(--mat);padding:26px max(4vw,14px) 30px;color:#2b2414}
+.head .in{max-width:760px;margin:0 auto}
+.head .portrait img{border-color:rgba(255,255,255,.8)}
+.head .dates{color:#5a4a1e}
+.head .by{margin:14px 0 0;font-size:15px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.head .chip{background:rgba(255,255,255,.6);color:#2b2414}
+.head .chip.v{background:#1f6b3a;color:#fff}
+@media(prefers-color-scheme:dark){.head{color:#f4eee0}.head .dates{color:#d8c9a0}.head .chip{background:rgba(0,0,0,.3);color:#f4eee0}}
+.leaflet-container{font:inherit}
+.obit{white-space:pre-wrap}
+.sec{margin-top:8px}
+.calbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.gname{font-size:22px;font-weight:700;margin:4px 0}
+.loading{padding:60px 0;text-align:center;color:var(--soft)}
+.impday{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+.impday div{background:var(--band);border-radius:12px;padding:10px 12px}
+.impday b{display:block}
+.impday span{color:var(--soft);font-size:14.5px}
+.foot2{margin-top:36px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-size:14.5px;color:var(--soft)}
+.foot2 .row{justify-content:space-between}
+dialog label.f>span{font-size:15px}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in"><a class="brand" href="/"><img src="/assets/icon.svg" alt="">Damayan <small>Burol &amp; Abuloy page</small></a><a class="made" href="https://dunong.org" target="_blank" rel="noopener">Made by Dunong</a></div></header>
+<div id="app"><div class="loading">Binubuksan ang page…</div></div>
+
+<dialog id="dlgGift"><form class="dlg" method="dialog" id="fGift">
+  <h3>Ipaalam sa pamilya na nagpadala ako</h3>
+  <p class="muted" style="margin:0 0 6px">Mensahe ito sa pamilya, hindi resibo. Sila ang magkukumpara sa GCash o Maya history nila. Ang halaga ay para sa pamilya lang.</p>
+  <label class="f"><span>Pangalan mo</span><input class="in" id="gName" maxlength="60" placeholder="Hal. Pedro at Ana Santos"></label>
+  <div class="two">
+    <label class="f"><span>Reference number <em>(mas mabilis ma-confirm)</em></span><input class="in" id="gRef" maxlength="40" inputmode="numeric" placeholder="Nasa resibo ng GCash/Maya"></label>
+    <label class="f"><span>Halaga <em>(optional, pamilya lang ang makakakita)</em></span><input class="in" id="gAmt" type="number" min="0" step="1" inputmode="numeric" placeholder="₱"></label>
+  </div>
+  <label class="f"><span>Maikling mensahe <em>(optional)</em></span><input class="in" id="gNote" maxlength="300" placeholder="Hal. Mula sa pamilya Santos, nakikiramay po kami"></label>
+  <label class="switch"><input type="checkbox" id="gShow" checked><span>Ipakita ang pangalan ko sa page (hindi ang halaga)</span></label>
+  <div class="cf-turnstile" id="tsGift"></div>
+  <p class="err" id="gErr"></p>
+  <div class="actions"><button type="button" class="btn line" data-close>Kanselahin</button><button type="submit" class="btn">Ipadala sa pamilya</button></div>
+</form></dialog>
+
+<dialog id="dlgReport"><form class="dlg" method="dialog" id="fReport">
+  <h3>I-report ang page na ito</h3>
+  <p class="muted" style="margin:0 0 6px">Kapag umabot sa tatlong report, kusang matatago ang page habang sinusuri ng moderator.</p>
+  <label class="f"><span>Dahilan</span><select class="in" id="rReason"><option value="scam">Peke / scam ang page o QR</option><option value="wrong-qr">Hindi sa pamilya ang QR</option><option value="duplicate">May naunang page para sa pamilyang ito</option><option value="offensive">Nakakasakit na nilalaman</option><option value="other">Iba pa</option></select></label>
+  <label class="f"><span>Paliwanag <em>(optional)</em></span><textarea class="in" id="rDetails" maxlength="600" placeholder="Hal. Kapitbahay namin ang pamilya at hindi nila ito ginawa."></textarea></label>
+  <div class="cf-turnstile" id="tsReport"></div>
+  <p class="err" id="rErr"></p>
+  <div class="actions"><button type="button" class="btn line" data-close>Kanselahin</button><button type="submit" class="btn red">I-report</button></div>
+</form></dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="/assets/config.js"></script><script src="/assets/damayan.js"></script>
+<script>
+(function(){
+  var D=window.Dm,$=function(id){return document.getElementById(id)},app=$('app');
+  var m=/\/p\/([a-z0-9-]+)/.exec(location.pathname);var id=m?m[1]:'';
+  if(!id){app.innerHTML='<main class="wrap"><div class="call info"><span class="i">🕯️</span><div><b>Walang page na nakalagay sa link.</b><p>Hingin ulit ang link sa pamilya, o <a href="/">gumawa ng page</a>.</p></div></div></main>';return}
+  var P=null,esc=D.esc,tsG,tsR;
+  function h(k,v,extra){return '<h2 class="sh">'+(k||'')+v+(extra||'')+'</h2>'}
+
+  function render(){
+    if(P.hidden){app.innerHTML='<main class="wrap"><div class="call info" style="margin-top:30px"><span class="i">🕯️</span><div><b>Nakatago ang page na ito.</b><p>Itinago ng pamilya o pansamantalang sinusuri. Kung kayo ang pamilya, buksan ang admin link ninyo.</p></div></div></main>';document.title='Nakatago · Damayan';return}
+    var mem=P.status==='memorial',name=P.name,age=D.years(P.born,P.died);
+    document.title=(mem?'Sa alaala ni ':'Lamay ni ')+name+' · Damayan';
+    var s='';
+    s+='<header class="head"><div class="in"><div class="portrait">'+(P.photo?'<img src="'+D.img(P.photo)+'" alt="">':'<div class="ph">🕯️</div>')+'<div><div class="chip">'+(mem?'Sa alaala':'Lamay')+'</div><h1>'+esc(name)+'</h1>'+(P.nick?'<div class="muted" style="color:inherit;opacity:.8">"'+esc(P.nick)+'"</div>':'')+'<p class="dates">'+(P.born?D.fmtDate(P.born)+' – ':'')+D.fmtDate(P.died)+(age!==''?' · '+age+' taon':'')+'</p></div></div>';
+    s+='<div class="by"><span>Ginawa ang page na ito ni <b>'+esc(P.creator_name)+'</b>'+(P.creator_rel?' ('+esc(P.creator_rel)+')':'')+'</span>'+(P.verified_by?'<span class="chip v">✓ Verified ng '+esc(P.verified_by)+'</span>':'')+'</div></div></header>';
+    s+='<main class="wrap">';
+    if(P.dup_flag)s+='<div class="call must"><span class="i">⚠️</span><div><b>May naunang page na may parehong pangalan.</b><p>Siguraduhing galing mismo sa pamilya ang link na natanggap ninyo bago magpadala ng abuloy.</p></div></div>';
+    if(P.obit)s+='<p class="obit" style="margin-top:18px">'+esc(P.obit)+'</p>';
+
+    /* schedule */
+    if(P.sched.length){s+=h('','📅 Schedule ng lamay'+(mem?' (natapos na)':''));s+='<ul class="list sched">'+P.sched.map(function(r){var d=D.fmtDay(r.date);return '<li><div class="d"><small>'+d.w+'</small>'+d.d+'<small>'+d.m+'</small></div><div><b>'+(D.kindIcon[r.kind]||'')+' '+esc(r.title||D.kinds[r.kind])+'</b>'+(r.time?D.fmtTime(r.time):'')+(r.place&&r.kind==='interment'?(r.time?' · ':'')+esc(r.place):'')+'</div></li>'}).join('')+'</ul>';
+      if(!mem)s+='<div class="calbtns"><a class="btn sm soft" href="'+D.api+'/api/p/'+id+'/ics">📆 I-save sa calendar</a>'+gcal()+'</div>'}
+
+    /* where */
+    if(P.addr){s+=h('','📍 Saan ang lamay');s+='<p style="margin:0 0 6px"><b>'+esc(P.addr)+'</b>'+(P.addr_note?'<br><span class="muted">'+esc(P.addr_note)+'</span>':'')+'</p>';
+      if(P.lat&&P.lng){s+='<div class="map" id="map"></div><div class="calbtns"><a class="btn sm soft" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination='+P.lat+','+P.lng+'">Google Maps</a><a class="btn sm soft" target="_blank" rel="noopener" href="https://waze.com/ul?ll='+P.lat+','+P.lng+'&navigate=yes">Waze</a></div>'}
+      else s+='<div class="calbtns"><a class="btn sm soft" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(P.addr)+'">Hanapin sa Google Maps</a></div>'}
+
+    /* contact */
+    s+=h('','📞 Contact person');s+='<p style="margin:0"><b>'+esc(P.contact_name)+'</b>'+(P.contact_rel?' ('+esc(P.contact_rel)+')':'')+'</p><div class="calbtns">'+(P.contact_phone?'<a class="btn sm soft" href="tel:'+esc(P.contact_phone)+'">📱 '+esc(P.contact_phone)+'</a><a class="btn sm soft" href="sms:'+esc(P.contact_phone)+'">✉️ Text</a>':'')+(P.contact_fb?'<a class="btn sm soft" target="_blank" rel="noopener" href="'+esc(fixUrl(P.contact_fb))+'">💬 Messenger / Facebook</a>':'')+'</div>';
+
+    /* abuloy */
+    s+=h('','💛 Abuloy');
+    if(P.abuloy_open){
+      s+='<div class="call must"><span class="i">🛡️</span><div><b>Diretso sa pamilya ang abuloy. Hindi dumadaan sa Damayan.</b><p>Walang "Pay" button dito. I-scan ang QR gamit ang sarili ninyong GCash o Maya app. Bago mag-send, <b style="display:inline;color:inherit">tingnan kung tugma ang pangalan na lalabas sa app at ang pangalan sa ibaba.</b></p></div></div>';
+      if(P.qr){s+='<div class="card"><div class="qrbox"><img src="'+D.img(P.qr)+'" alt="QR ng pamilya" id="qrImg"><div><div class="muted">'+(P.qr_wallet?D.walletLabel(P.qr_wallet)+' QR ng pamilya':'QR ng pamilya')+'</div><div class="gname" id="qrName">'+esc(P.qr_acct||P.qr_name||'')+'</div><div class="tiny" id="qrCheck">'+(P.qr_name?'Pangalan sa loob ng QR: <b>'+esc(D.maskName(P.qr_name))+'</b>':'Binabasa ang pangalan sa loob ng QR…')+'</div>'+(P.qr_updated?'<div class="tiny">QR in-upload: '+D.ago(P.qr_updated)+'</div>':'')+'</div></div></div>';
+        s+='<div class="calbtns"><a class="btn sm line" href="'+D.img(P.qr)+'" download="qr-'+esc(id)+'.jpg">⬇️ I-save ang QR para i-upload sa app</a></div>';
+        s+='<div class="actions"><button class="btn big wide" id="btnGift">✅ Nagpadala na ako: ipaalam sa pamilya</button></div><p class="hint">Mensahe ito sa pamilya para mapasalamatan ka nila. Hindi ito resibo; sila ang magkukumpara sa wallet nila.</p>'}
+      else if(P.qr_hold){s+='<div class="call info"><span class="i">⏳</span><div><b>Naka-hold muna ang abuloy QR ng page na ito habang sinusuri.</b><p>Puwedeng magbigay nang personal sa lamay, o kontakin ang contact person sa itaas.</p></div></div>'}
+      else{s+='<div class="call info"><span class="i">🤝</span><div><b>Tumatanggap ang pamilya ng abuloy sa lamay mismo.</b><p>Puwede ring kontakin ang contact person sa itaas.</p></div></div>'}
+      s+='<div class="call blue"><span class="i">🔗</span><div><b>Tanggapin lang ang link na galing mismo sa account ng pamilya.</b><p>'+(P.contact_fb?'Official na pinagmulan ng link na ito: <a href="'+esc(fixUrl(P.contact_fb))+'" target="_blank" rel="noopener">'+esc(P.contact_fb.replace(/^https?:\/\/(www\.)?/,''))+'</a> ('+esc(P.contact_name)+'). ':'Ang contact person: '+esc(P.contact_name)+'. ')+'Kung ibang account ang nagpadala ng link na ito, <b style="display:inline;color:inherit">huwag magpadala ng abuloy</b> at i-report sa ibaba.</p></div></div>';
+    } else {
+      s+='<div class="call safe"><span class="i">🙏</span><div><b>Sarado na ang abuloy.</b><p>Taos-pusong pasasalamat ng pamilya sa lahat ng tumulong at nakiramay.</p></div></div>';
+    }
+    if(P.givers.length)s+='<p class="muted" style="margin:14px 0 6px">Nagpadala ng abuloy (pinayagang ipakita ang pangalan):</p><div class="givers">'+P.givers.map(function(g){return '<span>'+esc(g)+'</span>'}).join('')+'</div>';
+
+    /* memorial days */
+    if(mem||P.interred){s+=h('','🕊️ Mga mahalagang araw');var pas=D.addDays(P.died,8),p40=D.addDays(P.died,39),an=P.died.replace(/^(\d{4})/,function(y){return +y+1});s+='<div class="impday"><div><b>Pasiyam</b><span>'+D.fmtDate(pas,true)+'</span></div><div><b>Ika-40 araw</b><span>'+D.fmtDate(p40,true)+'</span></div><div><b>Unang anibersaryo</b><span>'+D.fmtDate(an)+'</span></div></div>'}
+
+    /* wall */
+    s+=h('','🤍 Pakikiramay');
+    s+='<div class="card" id="wallForm"><label class="f"><span>Pangalan mo</span><input class="in" id="wName" maxlength="60" placeholder="Hal. Pedro Santos"></label><label class="f"><span>Mensahe sa pamilya</span><textarea class="in" id="wText" maxlength="600" placeholder="Hal. Nakikiramay po kami. Isang mabuting tao si Tatay Juan…"></textarea></label><div class="cf-turnstile" id="tsWall"></div><p class="err" id="wErr"></p><div class="actions"><button class="btn" id="btnWall">Ipadala ang pakikiramay</button></div></div>';
+    s+='<div id="wall">'+wallHtml()+'</div>';
+
+    s+='<div class="foot2"><div class="row"><span>Ginawa ni '+esc(P.creator_name)+(P.creator_rel?' ('+esc(P.creator_rel)+')':'')+' · '+D.fmtDate(new Date(P.created).toISOString().slice(0,10))+'</span><button class="btn sm line" id="btnReport">🚩 I-report ang page</button></div><p style="margin:10px 0 0">Hindi humahawak ng pera ang Damayan. Kayo lang ang nakakakita ng halaga ng inyong abuloy. <a href="/pangako/">Pangako ng Damayan ›</a> · <a href="/">Gumawa ng page para sa inyong pamilya ›</a> · Made by <a href="https://dunong.org" target="_blank" rel="noopener">Dunong</a></p></div>';
+    s+='</main>';
+    app.innerHTML=s;
+    if(P.lat&&P.lng&&$('map')&&window.L){var mp=L.map('map',{scrollWheelZoom:false,dragging:!L.Browser.mobile}).setView([P.lat,P.lng],16);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(mp);L.marker([P.lat,P.lng]).addTo(mp)}
+    if($('btnGift'))$('btnGift').onclick=function(){if(!tsG)tsG=D.turnstile($('tsGift'));$('dlgGift').showModal()};
+    $('btnReport').onclick=function(){if(!tsR)tsR=D.turnstile($('tsReport'));$('dlgReport').showModal()};
+    var tsW=D.turnstile($('tsWall'));
+    $('btnWall').onclick=function(){var n=$('wName').value.trim(),t=$('wText').value.trim();$('wErr').textContent='';if(!n||!t)return $('wErr').textContent='Ilagay ang pangalan mo at ang mensahe.';$('btnWall').disabled=true;tsW.token().then(function(tok){return D.call('/api/p/'+id+'/messages',{body:{name:n,text:t,turnstile:tok}})}).then(function(r){P.messages.unshift({id:r.id,name:n,text:t,created:r.created});$('wall').innerHTML=wallHtml();$('wText').value='';$('btnWall').disabled=false;tsW.reset();D.toast('Naipadala ang pakikiramay. Salamat.')}).catch(function(e){$('wErr').textContent=e.message;$('btnWall').disabled=false;tsW.reset()})};
+    /* read the account name from the QR image itself, so what is shown cannot be typed in by anyone */
+    if(P.qr&&$('qrCheck'))D.readQR(D.img(P.qr)).then(function(r){var el=$('qrCheck');if(!el)return;if(r&&r.info&&r.info.name)el.innerHTML='Pangalan sa loob ng QR: <b>'+esc(D.maskName(r.info.name))+'</b>'+(r.info.wallet!=='other'?' · '+D.walletLabel(r.info.wallet):'')+'. Dapat ito rin ang lalabas sa app ninyo.';else if(r&&r.info)el.innerHTML='Nabasa ang QR pero walang pangalan sa loob nito. <b>Tingnan ang pangalan sa app bago mag-send.</b>';else el.innerHTML='<b style="color:var(--red)">Hindi mabasa ang QR dito.</b> I-scan sa app at tingnan ang pangalan bago mag-send.'}).catch(function(){});
+  }
+  function wallHtml(){if(!P.messages.length)return '<p class="muted">Wala pang mensahe. Ikaw ang mauna.</p>';return P.messages.map(function(x){return '<div class="msg"><b>'+esc(x.name)+'</b><p>'+esc(x.text)+'</p><time>'+D.ago(x.created)+'</time></div>'}).join('')}
+  function fixUrl(u){return /^https?:\/\//i.test(u)?u:'https://'+u}
+  function gcal(){var r=P.sched.filter(function(x){return x.kind==='interment'})[0]||P.sched[0];if(!r)return '';var d=r.date.replace(/-/g,''),t=r.time?r.time.replace(':','')+'00':null;var dates=t?d+'T'+t+'/'+d+'T'+t:d+'/'+D.addDays(r.date,1).replace(/-/g,'');return '<a class="btn sm soft" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent((r.title||'Lamay')+' · '+P.name)+'&dates='+dates+(t?'&ctz=Asia/Manila':'')+'&location='+encodeURIComponent(r.place||P.addr||'')+'&details='+encodeURIComponent(location.href)+'">Google Calendar</a>'}
+
+  /* dialogs */
+  document.querySelectorAll('[data-close]').forEach(function(b){b.onclick=function(){b.closest('dialog').close()}});
+  $('fGift').onsubmit=function(e){e.preventDefault();var n=$('gName').value.trim();$('gErr').textContent='';if(!n)return $('gErr').textContent='Ilagay ang pangalan mo.';var btn=this.querySelector('[type=submit]');btn.disabled=true;tsG.token().then(function(tok){return D.call('/api/p/'+id+'/gifts',{body:{name:n,show:$('gShow').checked,ref:$('gRef').value.trim(),amount:$('gAmt').value,note:$('gNote').value.trim(),turnstile:tok}})}).then(function(){btn.disabled=false;$('dlgGift').close();$('btnGift').textContent='✓ Naipaalam sa pamilya. Salamat sa inyong tulong.';$('btnGift').disabled=true;D.toast('Naipaalam sa pamilya. Maraming salamat.')}).catch(function(e){$('gErr').textContent=e.message;btn.disabled=false;tsG.reset()})};
+  $('fReport').onsubmit=function(e){e.preventDefault();var btn=this.querySelector('[type=submit]');btn.disabled=true;$('rErr').textContent='';tsR.token().then(function(tok){return D.call('/api/p/'+id+'/report',{body:{reason:$('rReason').value,details:$('rDetails').value.trim(),turnstile:tok}})}).then(function(){btn.disabled=false;$('dlgReport').close();D.toast('Natanggap ang report. Salamat.')}).catch(function(e){$('rErr').textContent=e.message;btn.disabled=false;tsR.reset()})};
+
+  D.call('/api/p/'+id).then(function(r){P=r;render()}).catch(function(e){app.innerHTML='<main class="wrap"><div class="call info" style="margin-top:30px"><span class="i">🕯️</span><div><b>'+(e.status===404?'Wala ang page na ito.':'Hindi mabuksan ang page.')+'</b><p>'+esc(e.message)+'</p><p><a href="/">Damayan home ›</a></p></div></div></main>'});
+})();
+</script>
+</body>
+</html>
