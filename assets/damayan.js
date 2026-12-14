@@ -68,7 +68,50 @@
     if (/gcash|mynt|globe/.test(low)) wallet = 'gcash'; else if (/maya|paymaya|smart/.test(low)) wallet = 'maya'; else if (/p2pqrpay|qrph|ph\.ppmi/.test(low)) wallet = 'qrph';
     /* a few wallets put the name inside the merchant-account block */
     if (!name) for (var k = 26; k <= 51; k++) { var b = t[String(k).padStart(2, '0')]; if (b) { var sub = tlv(b); if (sub['02'] && /[a-z]/i.test(sub['02']) && sub['02'].length > 3) { name = sub['02']; break; } } }
-    return { name: name, wallet: wallet, city: (t['60'] || '').trim() };
+    /* the account itself (merchant-account blocks 26–51) plus the name: the same account gives the same key,
+       even if the QR image was re-saved, cropped or carries an amount */
+    var acct = [];
+    for (var k2 = 26; k2 <= 51; k2++) { var v = t[String(k2).padStart(2, '0')]; if (v) acct.push(k2 + ':' + v); }
+    return { name: name, wallet: wallet, city: (t['60'] || '').trim(), key: (acct.length ? acct.join('|') : payload.replace(/6304[0-9A-F]{4}$/i, '')) + '|' + name.toLowerCase() };
+  };
+  /* 32-hex fingerprint of a QR's account, compared across pages to catch one account used for different people */
+  D.qrFp = function (payload) {
+    if (!payload || !window.crypto || !crypto.subtle || !window.TextEncoder) return Promise.resolve('');
+    var info = D.parseQRPh(payload), key = info ? info.key : payload;
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)).then(function (b) {
+      return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('').slice(0, 32);
+    }).catch(function () { return ''; });
+  };
+  /* Photo fingerprint (difference hash, 64 bits) of the whole photo and of its middle 80%,
+     so a resized, re-saved or lightly cropped copy of the same obituary photo still matches. */
+  D.photoFp = function (blob) {
+    return new Promise(function (res) {
+      var url = URL.createObjectURL(blob), im = new Image();
+      im.onload = function () {
+        function dh(sx, sy, sw, sh) {
+          var c = document.createElement('canvas'); c.width = 9; c.height = 8;
+          var x = c.getContext('2d'); x.drawImage(im, sx, sy, sw, sh, 0, 0, 9, 8);
+          var d = x.getImageData(0, 0, 9, 8).data, g = [], hex = '', bits = '';
+          for (var i = 0; i < 72; i++) g.push(d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114);
+          for (var r = 0; r < 8; r++) for (var q = 0; q < 8; q++) bits += g[r * 9 + q] > g[r * 9 + q + 1] ? '1' : '0';
+          for (var j = 0; j < 64; j += 4) hex += parseInt(bits.substr(j, 4), 2).toString(16);
+          return hex;
+        }
+        try {
+          var w = im.naturalWidth, h = im.naturalHeight;
+          res(dh(0, 0, w, h) + ',' + dh(w * 0.1, h * 0.1, w * 0.8, h * 0.8));
+        } catch (e) { res(''); }
+        URL.revokeObjectURL(url);
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); res(''); };
+      im.src = url;
+    });
+  };
+  D.holdText = function (h) {
+    if (!h) return '';
+    var why = (h.labels || []).join(', ');
+    if ((h.reasons || []).indexOf('qr-hindi-mabasa') >= 0 && (h.reasons || []).length === 1) return 'Hindi mabasa ang QR, kaya hindi ito masuri. Naka-hold muna ang QR hanggang ma-check ng moderator, o mag-upload ng mas malinaw na QR para mabuksan agad.';
+    return 'May naunang page na kahawig nito (' + why + '). Naka-hold muna ang abuloy QR hanggang kumpirmahin ng naunang pamilya' + (h.strong ? ' o ng moderator.' : ', ng moderator, o pagkalipas ng 48 oras kung walang tutol.') + ' Gumagana na ang schedule at pakikiramay.';
   };
   D.readQR = function (src) {
     return loadJsQR().then(function () {

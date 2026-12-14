@@ -132,7 +132,15 @@ dialog label.f>span{font-size:15px}
     var tsW=D.turnstile($('tsWall'));
     $('btnWall').onclick=function(){var n=$('wName').value.trim(),t=$('wText').value.trim();$('wErr').textContent='';if(!n||!t)return $('wErr').textContent='Ilagay ang pangalan mo at ang mensahe.';$('btnWall').disabled=true;tsW.token().then(function(tok){return D.call('/api/p/'+id+'/messages',{body:{name:n,text:t,turnstile:tok}})}).then(function(r){P.messages.unshift({id:r.id,name:n,text:t,created:r.created});$('wall').innerHTML=wallHtml();$('wText').value='';$('btnWall').disabled=false;tsW.reset();D.toast('Naipadala ang pakikiramay. Salamat.')}).catch(function(e){$('wErr').textContent=e.message;$('btnWall').disabled=false;tsW.reset()})};
     /* read the account name from the QR image itself, so what is shown cannot be typed in by anyone */
-    if(P.qr&&$('qrCheck'))D.readQR(D.img(P.qr)).then(function(r){var el=$('qrCheck');if(!el)return;if(r&&r.info&&r.info.name)el.innerHTML='Pangalan sa loob ng QR: <b>'+esc(D.maskName(r.info.name))+'</b>'+(r.info.wallet!=='other'?' · '+D.walletLabel(r.info.wallet):'')+'. Dapat ito rin ang lalabas sa app ninyo.';else if(r&&r.info)el.innerHTML='Nabasa ang QR pero walang pangalan sa loob nito. <b>Tingnan ang pangalan sa app bago mag-send.</b>';else el.innerHTML='<b style="color:var(--red)">Hindi mabasa ang QR dito.</b> I-scan sa app at tingnan ang pangalan bago mag-send.'}).catch(function(){});
+    if(P.qr&&$('qrCheck'))D.readQR(D.img(P.qr)).then(function(r){
+      /* compare what this phone reads from the QR with what was recorded when it was uploaded */
+      if(!r||!P.qr_fp)return r;
+      return D.qrFp(r.payload).then(function(fp){
+        var nameOff=P.qr_name&&r.info&&r.info.name&&r.info.name.trim().toLowerCase()!==P.qr_name.trim().toLowerCase();
+        if((fp&&fp!==P.qr_fp)||nameOff){var box=document.createElement('div');box.className='call must';box.innerHTML='<span class="i">🚫</span><div><b>Hindi tugma ang QR sa record nito.</b><p>Iba ang nababasa sa QR kaysa sa na-record nang i-upload ito. <b style="display:inline;color:inherit">Huwag munang magpadala.</b> Kumpirmahin sa pamilya sa tawag o Messenger, at i-report ang page sa ibaba.</p></div>';var card=$('qrImg').closest('.card');card.parentNode.insertBefore(box,card)}
+        return r;
+      });
+    }).then(function(r){var el=$('qrCheck');if(!el)return;if(r&&r.info&&r.info.name)el.innerHTML='Pangalan sa loob ng QR: <b>'+esc(D.maskName(r.info.name))+'</b>'+(r.info.wallet!=='other'?' · '+D.walletLabel(r.info.wallet):'')+'. Dapat ito rin ang lalabas sa app ninyo.';else if(r&&r.info)el.innerHTML='Nabasa ang QR pero walang pangalan sa loob nito. <b>Tingnan ang pangalan sa app bago mag-send.</b>';else el.innerHTML='<b style="color:var(--red)">Hindi mabasa ang QR dito.</b> I-scan sa app at tingnan ang pangalan bago mag-send.'}).catch(function(){});
   }
   function wallHtml(){if(!P.messages.length)return '<p class="muted">Wala pang mensahe. Ikaw ang mauna.</p>';return P.messages.map(function(x){return '<div class="msg"><b>'+esc(x.name)+'</b><p>'+esc(x.text)+'</p><time>'+D.ago(x.created)+'</time></div>'}).join('')}
   function fixUrl(u){return /^https?:\/\//i.test(u)?u:'https://'+u}

@@ -53,6 +53,33 @@ Until both are set, the forms work without a bot check (the Worker skips it when
 
 Open https://damayan.dunong.org/mod/ and enter `MOD_KEY`. It lists duplicate pages whose QR is on hold, reported pages (auto-hidden at 3 reports), and lets you release a QR, hide/unhide, clear reports, set a **Verified by** badge (church or barangay name), or delete a page.
 
+## Duplicate and scam checks
+
+Every new page, and every new photo or QR, is compared with earlier pages. A match puts the newer page's QR on hold and shows the earlier family a one-tap alert ("Oo, amin din ito" / "Hindi namin ito").
+
+| Signal | What matches | Hold releases |
+|---|---|---|
+| Name | same first name and surname after removing titles, Jr/Sr, middle names and spelling variants (k/c, ph/f, z/s, "de la"/"dela", "Ma."), death date within 3 days | by itself after 48 h if nobody objects |
+| Place | map pins within 200 m, a shared first name or surname, death date within 3 days | after 48 h |
+| Photo | same photo, even resized, recompressed or lightly cropped (64-bit fingerprint made on the phone) | only by the earlier family or the moderator |
+| QR | the same GCash/Maya account already on another person's page (the earlier page is also put in the moderator's report list) | only by the earlier family or the moderator |
+| Unreadable QR | the QR could not be read, so it cannot be checked | moderator, or upload a clearer QR |
+
+Mourners' phones read the QR again on the public page and compare it with the record; if it does not match, the page shows a red "Huwag munang magpadala" warning.
+
+**Limits, honestly:** the photo and QR fingerprints are computed on the uploader's phone. Someone who edits the app's code could send false fingerprints; the QR one is then caught by the mourners' own phones (mismatch warning), the photo one is not. A scammer who uses an original photo, a different name and a fresh QR is not caught by any check; the "official source" line and the report button are the defense there.
+
+## When a family loses both the admin link and the PIN
+
+1. The family fills in **"Humingi ng tulong"** on damayan.dunong.org/admin/ (page link, their name, Messenger or phone).
+2. It appears at the top of the moderator page with a checklist.
+3. **Contact them only through the Facebook account or number already on the page.** Never through a number or account the requester gives you. If the page shows that the contact was changed in the last 7 days, be extra careful and ask the church or barangay to vouch.
+4. Ask two or three things only the family knows (the page shows the answers to you): the full name on the GCash/Maya QR, roughly how many entries are in the abuloy log, when the page was made and by whom. If the page is verified, you can also ask the verifier.
+5. When satisfied, tap **"Nakumpirma: gumawa ng bagong link at PIN"**, then copy the message and send it through that same channel. The old link stops working, the family sees a "palitan ang PIN" banner, and the QR, contact number and delete stay frozen for 24 hours.
+6. If they still know the PIN and are only locked out, use **"I-unlock lang"** instead.
+
+Never ask for their PIN, password or OTP.
+
 ## Backups
 
 - Nightly, by the cron trigger, into `damayan-backup/backups/YYYY-MM-DD/HHMM/` (one JSONL file per table); the last 35 runs are kept.

@@ -54,7 +54,7 @@ main{padding-top:22px;padding-bottom:60px}
       <label class="f"><span>Petsa ng kapanganakan <em>(optional)</em></span><input class="in" id="born" type="date" max="2100-12-31"></label>
       <label class="f"><span>Petsa ng pagpanaw</span><input class="in" id="died" type="date"></label>
     </div>
-    <div class="call must dup" id="dup"><span class="i" aria-hidden="true">⚠️</span><div><b id="dupT">May page na para sa pangalang ito.</b><p id="dupP"></p><p><b style="display:inline;color:inherit">Kung kapamilya ka,</b> humingi ng admin link sa gumawa nito sa halip na gumawa ng bago. <b style="display:inline;color:inherit">Kung ibang tao ito</b> (parehong pangalan lang), magpatuloy. Para sa kaligtasan ng lahat, naka-hold muna ang abuloy QR ng bagong page hanggang makumpirma.</p><label class="switch"><input type="checkbox" id="dupOk"><span>Ibang tao ito. Magpatuloy.</span></label></div></div>
+    <div class="call must dup" id="dup"><span class="i" aria-hidden="true">⚠️</span><div><b id="dupT">May page na para sa kahawig na pangalan.</b><p id="dupP"></p><p><b style="display:inline;color:inherit">Kung kapamilya ka,</b> humingi ng admin link sa gumawa nito sa halip na gumawa ng bago. <b style="display:inline;color:inherit">Kung ibang tao ito</b> (parehong pangalan lang), magpatuloy. Para sa kaligtasan ng lahat, naka-hold muna ang abuloy QR ng bagong page hanggang makumpirma.</p><label class="switch"><input type="checkbox" id="dupOk"><span>Ibang tao ito. Magpatuloy.</span></label></div></div>
     <p class="err" id="e1"></p>
     <div class="navbtns"><a class="btn line" href="/">‹ Home</a><button class="btn" id="n1">Susunod ›</button></div>
   </section>
@@ -161,7 +161,7 @@ main{padding-top:22px;padding-bottom:60px}
       <div class="actions"><button class="btn red" id="btnAdm">📋 Copy ang admin link</button><a class="btn line" id="openAdm" target="_blank">Buksan ang admin ›</a></div>
       <p class="hint">Nawala ang link? Sa <a href="/admin/">admin page</a>, ilagay ang contact number at PIN para makakuha ng bago.</p>
     </div>
-    <div class="call info" id="dupDone" hidden><span class="i" aria-hidden="true">⏳</span><div><b>Naka-hold muna ang abuloy QR.</b><p>Dahil may naunang page na may parehong pangalan, nakatago muna ang QR habang kinukumpirma. Gumagana na ang schedule at pakikiramay. Kusa itong bubukas pagkatapos ng 48 oras kung walang tutol, o mas maaga kapag kinumpirma ng naunang pamilya o ng moderator.</p></div></div>
+    <div class="call info" id="dupDone" hidden><span class="i" aria-hidden="true">⏳</span><div><b>Naka-hold muna ang abuloy QR.</b><p id="dupDoneP"></p><p>Kung kapamilya kayo ng naunang page, hilingin sa kanila na i-tap ang "Oo, amin din ito" sa kanilang admin. Puwede ring tumanggap ng abuloy nang personal sa lamay habang naghihintay.</p></div></div>
     <p id="upErr" class="err"></p>
     <div class="actions"><a class="btn big" id="openPub" target="_blank">Tingnan ang page ›</a></div>
   </section>
@@ -189,8 +189,8 @@ main{padding-top:22px;padding-bottom:60px}
   document.querySelectorAll('[data-back]').forEach(function(b){b.onclick=function(){go(cur-1)}});
 
   /* step 1 */
-  $('picFile').onchange=function(){var f=this.files[0];if(!f)return;$('picHint').textContent='Binabasa…';D.resize(f,1200,.86).then(function(b){S.photo=b;$('picImg').src=URL.createObjectURL(b);$('picImg').hidden=false;$('picPh').hidden=true;$('picClear').hidden=false;$('picHint').textContent='Okay. '+Math.round(b.size/1024)+' KB.'}).catch(function(e){$('picHint').textContent=e.message})};
-  $('picClear').onclick=function(){S.photo=null;$('picImg').hidden=true;$('picPh').hidden=false;$('picClear').hidden=true;$('picFile').value='';$('picHint').textContent='Walang larawan.'};
+  $('picFile').onchange=function(){var f=this.files[0];if(!f)return;$('picHint').textContent='Binabasa…';D.resize(f,1200,.86).then(function(b){S.photo=b;S.photoFp='';D.photoFp(b).then(function(fp){S.photoFp=fp});$('picImg').src=URL.createObjectURL(b);$('picImg').hidden=false;$('picPh').hidden=true;$('picClear').hidden=false;$('picHint').textContent='Okay. '+Math.round(b.size/1024)+' KB.'}).catch(function(e){$('picHint').textContent=e.message})};
+  $('picClear').onclick=function(){S.photo=null;S.photoFp='';$('picImg').hidden=true;$('picPh').hidden=false;$('picClear').hidden=true;$('picFile').value='';$('picHint').textContent='Walang larawan.'};
   var dupChecked='';
   $('n1').onclick=function(){
     var name=$('name').value.trim(),died=$('died').value;$('e1').textContent='';
@@ -202,7 +202,7 @@ main{padding-top:22px;padding-bottom:60px}
     $('n1').disabled=true;$('n1').textContent='Sinusuri…';
     D.call('/api/exists',{body:{name:name,died:died}}).then(function(r){
       dupChecked=key;$('n1').disabled=false;$('n1').textContent='Susunod ›';
-      if(r.duplicate){S.dup=r.duplicate;$('dup').style.display='block';$('dupP').textContent='Ginawa ni '+r.duplicate.creator_name+(r.duplicate.creator_rel?' ('+r.duplicate.creator_rel+')':'')+' noong '+D.ago(r.duplicate.created)+'.';$('dupOk').checked=false;$('e1').textContent='';}
+      if(r.duplicate){S.dup=r.duplicate;$('dup').style.display='block';$('dupP').textContent='"'+(r.duplicate.name||'')+'", ginawa ni '+r.duplicate.creator_name+(r.duplicate.creator_rel?' ('+r.duplicate.creator_rel+')':'')+' noong '+D.ago(r.duplicate.created)+'.';$('dupOk').checked=false;$('e1').textContent='';}
       else{S.dup=null;$('dup').style.display='none';go(2)}
     }).catch(function(e){dupChecked=key;$('n1').disabled=false;$('n1').textContent='Susunod ›';go(2)});
   };
@@ -233,12 +233,14 @@ main{padding-top:22px;padding-bottom:60px}
 
   /* step 4: QR */
   $('qrFile').onchange=function(){var f=this.files[0];if(!f)return;$('qrHint').textContent='Binabasa ang QR…';D.resize(f,1000,.92).then(function(b){S.qr=b;$('qrImg').src=URL.createObjectURL(b);$('qrImg').hidden=false;$('qrClear').hidden=false;return D.readQR(b)}).then(function(r){
-    if(!r){S.qrInfo=null;$('qrHint').innerHTML='<b style="color:var(--red)">Hindi mabasa ang QR sa larawang ito.</b> Siguraduhing malinaw at buo ang QR (hindi naka-crop). Puwede pa ring i-upload, pero hindi lalabas ang pangalan ng account mula sa QR.';return}
+    S.qrFp='';
+    if(!r){S.qrInfo=null;$('qrHint').innerHTML='<b style="color:var(--red)">Hindi mabasa ang QR sa larawang ito.</b> Siguraduhing malinaw at buo ang QR (hindi naka-crop o malabo). Kung itutuloy, <b>naka-hold ang QR</b> hanggang ma-check ng moderator, dahil hindi ito masusuri. Mas mabuting mag-upload ng mas malinaw.';return}
+    D.qrFp(r.payload).then(function(fp){S.qrFp=fp});
     S.qrInfo=r.info;if(r.info&&r.info.name){$('qrHint').innerHTML='✓ Nabasa ang QR. Pangalan sa loob ng QR: <b>'+D.esc(r.info.name)+'</b>'+(r.info.wallet!=='other'?' ('+D.walletLabel(r.info.wallet)+')':'')+'. Ito ang ipapakita sa page.';if(!$('qrAcct').value)$('qrAcct').value=r.info.name;if(!$('qrWallet').value&&(r.info.wallet==='gcash'||r.info.wallet==='maya'))$('qrWallet').value=r.info.wallet}
     else if(r.info){$('qrHint').textContent='✓ Nabasa ang QR, pero walang pangalan sa loob nito. Ilagay ang pangalan ng account sa ibaba.'}
     else{$('qrHint').innerHTML='<b style="color:var(--red)">Hindi ito mukhang GCash o Maya QR.</b> Gamitin ang QR mula sa GCash o Maya app (Profile › QR Code).'}
     saveDraft()}).catch(function(e){$('qrHint').textContent=e.message})};
-  $('qrClear').onclick=function(){S.qr=null;S.qrInfo=null;$('qrImg').hidden=true;$('qrClear').hidden=true;$('qrFile').value='';$('qrHint').textContent='Walang QR. Puwedeng idagdag mamaya sa admin.'};
+  $('qrClear').onclick=function(){S.qr=null;S.qrInfo=null;S.qrFp='';$('qrImg').hidden=true;$('qrClear').hidden=true;$('qrFile').value='';$('qrHint').textContent='Walang QR. Puwedeng idagdag mamaya sa admin.'};
   $('n4').onclick=function(){$('e4').textContent='';if(!$('cName').value.trim())return $('e4').textContent='Ilagay ang contact person.';var ph=$('cPhone').value.replace(/\D/g,'');if(ph.length<10)return $('e4').textContent='Ilagay ang tamang contact number (11 digits).';if(S.qr&&!$('qrAcct').value.trim())return $('e4').textContent='Ilagay ang pangalan ng account ng QR.';if(S.qr&&!$('qrWallet').value)return $('e4').textContent='Piliin kung GCash, Maya o iba.';if($('sameAsContact').checked){$('crName').value=$('cName').value;$('crRel').value=$('cRel').value}go(5)};
   $('sameAsContact').onchange=function(){if(this.checked){$('crName').value=$('cName').value;$('crRel').value=$('cRel').value}};
   ['crName','crRel'].forEach(function(f){$(f).addEventListener('input',function(){$('sameAsContact').checked=false})});
@@ -260,13 +262,13 @@ main{padding-top:22px;padding-bottom:60px}
     }).then(function(r){
       S.created=r;var auth={token:r.admin,pin:pin};
       $('pubLink').textContent=r.url;$('pubLink').href=r.url;$('openPub').href=r.url;$('admLink').textContent=r.adminUrl;$('admLink').href=r.adminUrl;$('openAdm').href=r.adminUrl;
-      $('dupDone').hidden=!r.duplicate;D.pinStore.set(r.id,pin);
+      function showHold(h){if(!h)return;$('dupDone').hidden=false;$('dupDoneP').textContent=D.holdText(h)}showHold(r.hold);D.pinStore.set(r.id,pin);
       try{localStorage.removeItem(DRAFT);var mine=JSON.parse(localStorage.getItem('dm-mine')||'[]');mine.unshift({id:r.id,name:body.name,adminUrl:r.adminUrl,at:Date.now()});localStorage.setItem('dm-mine',JSON.stringify(mine.slice(0,10)))}catch(e){}
       go(6);
       var ups=[];
-      if(S.photo)ups.push(D.call('/api/a/'+r.id+'/img/photo',{method:'PUT',body:S.photo,auth:auth}));
-      if(S.qr)ups.push(D.call('/api/a/'+r.id+'/img/qr?name='+encodeURIComponent(S.qrInfo&&S.qrInfo.name||''),{method:'PUT',body:S.qr,auth:auth}));
-      return Promise.all(ups).then(function(){$('doneLead').textContent='I-save ang dalawang link sa ibaba, at ipadala ang public link sa pamilya at mga kaibigan.'}).catch(function(e){$('doneLead').textContent='Nagawa ang page, pero hindi naipadala ang larawan o QR.';$('upErr').textContent=e.message+' Puwedeng i-upload ulit sa admin.'});
+      if(S.photo)ups.push(D.call('/api/a/'+r.id+'/img/photo?fp='+encodeURIComponent(S.photoFp||''),{method:'PUT',body:S.photo,auth:auth}));
+      if(S.qr)ups.push(D.call('/api/a/'+r.id+'/img/qr?name='+encodeURIComponent(S.qrInfo&&S.qrInfo.name||'')+'&fp='+encodeURIComponent(S.qrFp||''),{method:'PUT',body:S.qr,auth:auth}));
+      return Promise.all(ups).then(function(res){res.forEach(function(x){if(x&&x.hold)showHold(x.hold)});$('doneLead').textContent='I-save ang dalawang link sa ibaba, at ipadala ang public link sa pamilya at mga kaibigan.'}).catch(function(e){$('doneLead').textContent='Nagawa ang page, pero hindi naipadala ang larawan o QR.';$('upErr').textContent=e.message+' Puwedeng i-upload ulit sa admin.'});
     }).catch(function(e){btn.disabled=false;btn.textContent='Gawin ang page ✓';$('e5').textContent=e.message;if(ts)ts.reset()});
   };
   $('btnPost').onclick=function(){var r=S.created;D.copy(D.officialPost({name:$('name').value.trim(),died:$('died').value,url:r.url,creator_name:$('crName').value.trim(),contact_name:$('cName').value.trim()}),'Na-copy ang post. I-paste sa Facebook o Messenger.')};

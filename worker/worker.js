@@ -19,6 +19,8 @@
      POST /api/p/:id/gifts             {name, show, ref, note, amount?}   "Ipaalam sa pamilya na nagpadala ako" → pending
      POST /api/p/:id/report            {reason, details}
      GET  /api/p/:id/ics               calendar file of the schedule
+     POST /api/help                    {page, who, rel, via:"fb"|"phone", note}   lost link AND PIN: ask the moderator, who replies
+                                        only through the Facebook account or number already on the page
      POST /api/recover                 {phone, pin}             lost admin link → new admin link. 5 wrong PINs lock a page's recovery for 24 h.
                                         After a recovery, the QR, contact number and delete are frozen for 24 h.
      GET  /img/:key                    photo or QR image from R2
@@ -38,7 +40,18 @@
      DELETE /api/a/:id                 {confirm:"BURAHIN"}      delete the page and its images
    Moderator (Authorization: Bearer MOD_KEY)
      GET  /api/mod                     held duplicates, reported pages, totals
-     POST /api/mod/:id                 {action: "release"|"hide"|"unhide"|"clear"|"delete"|"verify"|"unlock", by?}
+     POST /api/mod/:id                 {action: "release"|"hide"|"unhide"|"clear"|"delete"|"verify"|"unlock"|"reissue", by?, rid?}
+                                        "reissue" → {adminUrl, pin}: a new admin link and a temporary PIN, for the moderator to send
+                                        to the family through the page's own Facebook account or number (24 h freeze applies)
+     POST /api/mod/req/:rid            close a help request
+
+   Duplicate and scam signals (a match holds the newer page's QR; the earlier family gets a one-tap alert):
+     name      same first name + surname after removing titles, Jr/Sr, middle names and spelling variants, death date ±3 days
+     place     map pin within 200 m and a shared first name or surname, death date ±3 days
+     photo     same photo (64-bit fingerprint computed on the phone, survives resizing and light cropping)          strong
+     qr        the same GCash/Maya account already on another page                                                 strong
+     qr-hindi-mabasa   the uploaded QR could not be read, so it cannot be checked                                  strong
+   Strong holds never release by themselves: the earlier family or the moderator must release them.
    Backups (Authorization: Bearer BACKUP_KEY): GET /api/backup, POST /api/backup/run
 */
 
@@ -56,12 +69,10 @@ const SCHEMA = [
      creator_name TEXT, creator_rel TEXT,
      qr TEXT, qr_name TEXT, qr_wallet TEXT, qr_acct TEXT, qr_hold INTEGER DEFAULT 0, qr_updated INTEGER,
      admin_hash TEXT NOT NULL, pin_hash TEXT NOT NULL, recovery_hash TEXT,
-     pin_fails INTEGER DEFAULT 0, pin_lock INTEGER DEFAULT 0, rec_fails INTEGER DEFAULT 0, rec_lock INTEGER DEFAULT 0, recovered_at INTEGER DEFAULT 0,
      status TEXT DEFAULT 'wake', interred TEXT, verified_by TEXT, dup_of TEXT, dup_answer TEXT, reports INTEGER DEFAULT 0,
      created INTEGER, updated INTEGER)`,
   `CREATE INDEX IF NOT EXISTS pages_dup ON pages (died, name)`,
   `CREATE INDEX IF NOT EXISTS pages_rec ON pages (recovery_hash)`,
-  `CREATE INDEX IF NOT EXISTS pages_phone ON pages (contact_phone)`,
   `CREATE TABLE IF NOT EXISTS sched (id INTEGER PRIMARY KEY AUTOINCREMENT, page TEXT NOT NULL, kind TEXT, title TEXT, date TEXT, time TEXT, place TEXT, sort INTEGER)`,
   `CREATE INDEX IF NOT EXISTS sched_page ON sched (page)`,
   `CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, page TEXT NOT NULL, name TEXT, text TEXT, hidden INTEGER DEFAULT 0, ip TEXT, created INTEGER)`,
@@ -72,13 +83,21 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS rate (ip TEXT NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL, n INTEGER, PRIMARY KEY (ip, day, kind))`,
 ];
 /* columns added after the first version; each ALTER fails harmlessly once the column exists */
-const MIGRATIONS = ['pin_fails', 'pin_lock', 'rec_fails', 'rec_lock', 'recovered_at'].map(c => `ALTER TABLE pages ADD COLUMN ${c} INTEGER DEFAULT 0`);
+const NEW_COLS = [['pin_fails', 'INTEGER DEFAULT 0'], ['pin_lock', 'INTEGER DEFAULT 0'], ['rec_fails', 'INTEGER DEFAULT 0'], ['rec_lock', 'INTEGER DEFAULT 0'], ['recovered_at', 'INTEGER DEFAULT 0'],
+  ['name_key', 'TEXT'], ['photo_fp', 'TEXT'], ['qr_fp', 'TEXT'], ['dup_reason', 'TEXT'], ['dup_strong', 'INTEGER DEFAULT 0'], ['pin_temp', 'INTEGER DEFAULT 0'], ['contact_changed_at', 'INTEGER DEFAULT 0']];
+const MIGRATIONS = NEW_COLS.map(([c, t]) => `ALTER TABLE pages ADD COLUMN ${c} ${t}`);
+const AFTER_MIGRATIONS = [
+  `CREATE INDEX IF NOT EXISTS pages_phone ON pages (contact_phone)`,
+  `CREATE INDEX IF NOT EXISTS pages_qrfp ON pages (qr_fp)`,
+  `CREATE INDEX IF NOT EXISTS pages_created ON pages (created)`,
+  `CREATE TABLE IF NOT EXISTS requests (id INTEGER PRIMARY KEY AUTOINCREMENT, page TEXT NOT NULL, who TEXT, rel TEXT, via TEXT, note TEXT, ip TEXT, created INTEGER, done INTEGER DEFAULT 0)`,
+];
 let schemaReady = false;
 async function ensureSchema(db) {
   if (schemaReady) return;
-  await db.batch(SCHEMA.filter(q => !/pages_phone/.test(q)).map(q => db.prepare(q)));
+  await db.batch(SCHEMA.map(q => db.prepare(q)));
   for (const m of MIGRATIONS) { try { await db.prepare(m).run(); } catch (e) {} }
-  await db.prepare(SCHEMA.find(q => /pages_phone/.test(q))).run();
+  await db.batch(AFTER_MIGRATIONS.map(q => db.prepare(q)));
   schemaReady = true;
 }
 
@@ -130,7 +149,7 @@ function weakPin(p) {
 const PIN_MSG = 'Ang PIN ay 6 na numero, at hindi madaling hulaan (hindi 123456, 111111 o 121212).';
 
 /* ---------------- shapes ---------------- */
-const PUBLIC_COLS = 'id, name, nick, photo, born, died, obit, addr, lat, lng, addr_note, show_map, contact_name, contact_rel, contact_phone, show_phone, contact_fb, creator_name, creator_rel, qr, qr_name, qr_wallet, qr_acct, qr_hold, qr_updated, status, interred, verified_by, dup_of, dup_answer, reports, created, updated';
+const PUBLIC_COLS = 'id, name, nick, photo, born, died, obit, addr, lat, lng, addr_note, show_map, contact_name, contact_rel, contact_phone, show_phone, contact_fb, creator_name, creator_rel, qr, qr_name, qr_wallet, qr_acct, qr_hold, qr_updated, qr_fp, status, interred, verified_by, dup_of, dup_answer, reports, created, updated';
 function abuloyOpen(p) {
   if (p.status !== 'wake') return false;
   if (p.interred && new Date(p.interred + 'T23:59:59+08:00').getTime() + 2 * 86400e3 < Date.now()) return false;
@@ -144,7 +163,7 @@ function publicView(p, sched, msgs, givers) {
     contact_name: p.contact_name, contact_rel: p.contact_rel, contact_phone: p.show_phone ? p.contact_phone : null, contact_fb: p.contact_fb,
     creator_name: p.creator_name, creator_rel: p.creator_rel,
     qr: showQr ? p.qr : null, qr_name: showQr ? p.qr_name : null, qr_wallet: showQr ? p.qr_wallet : null, qr_acct: showQr ? p.qr_acct : null,
-    qr_hold: !!(open && p.qr && p.qr_hold), qr_updated: p.qr_updated, qr_changed: !!(p.qr_updated && p.qr_updated - p.created > 15 * 60e3), abuloy_open: open,
+    qr_hold: !!(open && p.qr && p.qr_hold), qr_updated: p.qr_updated, qr_changed: !!(p.qr_updated && p.qr_updated - p.created > 15 * 60e3), qr_fp: showQr ? p.qr_fp : null, abuloy_open: open,
     status: p.status, interred: p.interred, verified_by: p.verified_by, dup_flag: !!p.dup_of && p.dup_answer !== 'ours',
     created: p.created, sched, messages: msgs, givers,
   };
@@ -167,13 +186,93 @@ async function putImage(env, pageId, kind, buf) {
 }
 async function delImage(env, key) { if (key) { try { await env.IMG.delete(key); } catch (e) {} } }
 
-/* ---------------- duplicates ---------------- */
-async function findDuplicate(db, name, died, exceptId) {
-  const n = normName(name); if (!n || !isDate(died)) return null;
-  const d = new Date(died + 'T00:00:00Z').getTime();
-  const lo = new Date(d - 2 * 86400e3).toISOString().slice(0, 10), hi = new Date(d + 2 * 86400e3).toISOString().slice(0, 10);
-  const rows = (await db.prepare(`SELECT id, name, died, creator_name, creator_rel, created FROM pages WHERE died BETWEEN ? AND ? AND status != 'deleted' AND id != ? ORDER BY created LIMIT 50`).bind(lo, hi, exceptId || '').all()).results;
-  return rows.find(r => normName(r.name) === n) || null;
+/* ---------------- duplicates and scam signals ---------------- */
+const PARTICLES = new Set(['de', 'del', 'dela', 'della', 'delos', 'las', 'los', 'la', 'san', 'sta', 'sto', 'santa', 'santo', 'di', 'da', 'dos', 'van', 'von', 'mc', 'mac']);
+const SUFFIX = /^(jr|sr|ii|iii|iv|v|vi)$/;
+const TITLES = /^(dr|dra|atty|engr|arch|ptr|pastor|rev|fr|sis|bro|hon|kap|kapitan|mr|mrs|ms|lola|lolo|tatay|nanay|aling|mang|kuya|ate|tito|tita|gng|g|bb)$/;
+/* Filipino spelling variants: Kristine/Cristine, Josephine/Josefine, Cruz/Crus, Joy/Joi, Anna/Ana */
+const canon = w => w.replace(/ph/g, 'f').replace(/k/g, 'c').replace(/z/g, 's').replace(/y$/, 'i').replace(/(.)\1+/g, '$1');
+function nameParts(name) {
+  const w = normName(name).split(' ').filter(Boolean).filter(x => !SUFFIX.test(x) && !TITLES.test(x));
+  if (w[0] === 'ma') w[0] = 'maria';
+  const out = [];
+  for (let i = 0; i < w.length; i++) { let t = w[i]; while (PARTICLES.has(w[i]) && i + 1 < w.length) t += w[++i]; out.push(t); }
+  if (!out.length) return null;
+  return { first: canon(out[0]), last: canon(out[out.length - 1]), n: out.length };
+}
+function nameKey(name) { const x = nameParts(name); return !x ? '' : x.n === 1 ? x.first : x.first + '|' + x.last; }
+const dayIso = ms => new Date(ms).toISOString().slice(0, 10);
+function meters(a, b, c, d) { const r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.sqrt(x * x + y * y) * 6371000; }
+const POP = [0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4];
+function hamming(a, b) { let n = 0; for (let i = 0; i < 16; i++) n += POP[parseInt(a[i], 16) ^ parseInt(b[i], 16)]; return n; }
+function photoMatch(fpA, fpB) {
+  if (!fpA || !fpB) return false;
+  for (const x of fpA.split(',')) for (const y of fpB.split(',')) if (/^[0-9a-f]{16}$/.test(x) && /^[0-9a-f]{16}$/.test(y) && hamming(x, y) <= 10) return true;
+  return false;
+}
+const REASON_LABEL = { name: 'parehong pangalan at petsa', place: 'parehong lugar ng lamay at petsa', photo: 'parehong larawan', qr: 'parehong GCash/Maya QR', 'qr-hindi-mabasa': 'hindi mabasa ang QR' };
+const STRONG = new Set(['photo', 'qr', 'qr-hindi-mabasa']);
+
+/* Look for an EARLIER page that this one may copy. Returns {id, reasons[], strong} or null. */
+async function dupCheck(db, pg) {
+  const found = new Map(), add = (id, r) => { if (!found.has(id)) found.set(id, new Set()); found.get(id).add(r); };
+  const me = nameParts(pg.name), myKey = pg.name_key || nameKey(pg.name);
+  if (isDate(pg.died)) {
+    const d = new Date(pg.died + 'T00:00:00Z').getTime();
+    const rows = (await db.prepare(`SELECT id, name, name_key, lat, lng FROM pages WHERE died BETWEEN ? AND ? AND status != 'deleted' AND id != ? AND created < ? ORDER BY created LIMIT 300`)
+      .bind(dayIso(d - 3 * 86400e3), dayIso(d + 3 * 86400e3), pg.id, pg.created).all()).results;
+    for (const r of rows) {
+      if (myKey && (r.name_key || nameKey(r.name)) === myKey) add(r.id, 'name');
+      if (pg.lat && pg.lng && r.lat && r.lng && meters(pg.lat, pg.lng, r.lat, r.lng) <= 200) {
+        const o = nameParts(r.name);
+        if (me && o && (me.first === o.first || me.last === o.last)) add(r.id, 'place');
+      }
+    }
+  }
+  if (pg.photo_fp) {
+    const rows = (await db.prepare(`SELECT id, photo_fp FROM pages WHERE photo_fp IS NOT NULL AND status != 'deleted' AND id != ? AND created < ? AND created > ? ORDER BY created DESC LIMIT 3000`)
+      .bind(pg.id, pg.created, pg.created - 120 * 86400e3).all()).results;
+    for (const r of rows) if (photoMatch(pg.photo_fp, r.photo_fp)) add(r.id, 'photo');
+  }
+  if (pg.qr_fp) {
+    const rows = (await db.prepare(`SELECT id FROM pages WHERE qr_fp = ? AND status != 'deleted' AND id != ? AND created < ? ORDER BY created LIMIT 20`).bind(pg.qr_fp, pg.id, pg.created).all()).results;
+    for (const r of rows) add(r.id, 'qr');
+  }
+  if (!found.size) return null;
+  let best = null;
+  for (const [id, set] of found) {
+    const reasons = [...set], strong = reasons.some(x => STRONG.has(x));
+    if (!best || (strong && !best.strong) || (strong === best.strong && reasons.length > best.reasons.length)) best = { id, reasons, strong };
+  }
+  return best;
+}
+
+/* Hold the QR when a check finds something; keep a release the earlier family or moderator already gave. */
+async function applyDup(db, pg, res, extraReason) {
+  const reasons = new Set(res ? res.reasons : []); if (extraReason) reasons.add(extraReason);
+  if (!reasons.size) return null;
+  const strong = [...reasons].some(x => STRONG.has(x)) ? 1 : 0;
+  const dupOf = res ? res.id : null;
+  const reason = [...reasons].join(',');
+  const labels = [...reasons].map(x => REASON_LABEL[x] || x);
+  /* already released for this same earlier page, and nothing stronger turned up: keep it released */
+  if (dupOf && pg.dup_of === dupOf && (pg.dup_answer === 'ours' || pg.dup_answer === 'mod') && !(strong && !pg.dup_strong) && !extraReason) {
+    await db.prepare('UPDATE pages SET dup_reason = ? WHERE id = ?').bind(reason, pg.id).run();
+    return null;
+  }
+  await db.prepare('UPDATE pages SET dup_of = ?, dup_reason = ?, dup_strong = ?, qr_hold = 1, dup_answer = NULL WHERE id = ?').bind(dupOf, reason, strong, pg.id).run();
+  /* the same QR on two different people's pages: put the earlier page in front of the moderator too */
+  if (reasons.has('qr') && dupOf && !reasons.has('name')) {
+    const seen = await db.prepare(`SELECT 1 FROM reports WHERE page = ? AND reason = 'qr-reuse' AND details LIKE ?`).bind(dupOf, '%' + pg.id + '%').first();
+    if (!seen) await db.batch([
+      db.prepare(`INSERT INTO reports (page, reason, details, ip, created) VALUES (?, 'qr-reuse', ?, '', ?)`).bind(dupOf, 'Parehong QR ang ginamit sa page ' + pg.id + ' (ibang pangalan).', Date.now()),
+      db.prepare('UPDATE pages SET reports = reports + 1 WHERE id = ?').bind(dupOf)]);
+  }
+  return { id: dupOf, reasons: [...reasons], strong: !!strong, labels };
+}
+async function recheck(db, id, extraReason) {
+  const pg = await db.prepare('SELECT * FROM pages WHERE id = ?').bind(id).first();
+  return applyDup(db, pg, await dupCheck(db, pg), extraReason);
 }
 
 /* ---------------- auth ---------------- */
@@ -242,7 +341,7 @@ async function nightly(env) {
   const db = env.DB; await ensureSchema(db);
   const cutoff = Date.now() - HOLD_HOURS * 3600e3;
   /* release duplicate holds nobody objected to */
-  await db.prepare(`UPDATE pages SET qr_hold = 0, dup_answer = COALESCE(dup_answer, 'auto') WHERE qr_hold = 1 AND dup_of IS NOT NULL AND dup_answer IS NULL AND reports = 0 AND created < ?`).bind(cutoff).run();
+  await db.prepare(`UPDATE pages SET qr_hold = 0, dup_answer = COALESCE(dup_answer, 'auto') WHERE qr_hold = 1 AND dup_of IS NOT NULL AND dup_answer IS NULL AND COALESCE(dup_strong, 0) = 0 AND reports = 0 AND created < ?`).bind(cutoff).run();
   /* a wake page whose burial was more than 7 days ago becomes a memorial page */
   const wk = new Date(Date.now() - 7 * 86400e3).toISOString().slice(0, 10);
   await db.prepare(`UPDATE pages SET status = 'memorial', updated = ? WHERE status = 'wake' AND interred IS NOT NULL AND interred != '' AND interred < ?`).bind(Date.now(), wk).run();
@@ -304,7 +403,6 @@ export default {
         if (!s(b.contact_name, 80) || !normPhone(b.contact_phone)) return fail(req, 'Kailangan ang contact person at ang numero niya.');
         let id = slugify(name); for (let i = 0; i < 5 && await db.prepare('SELECT 1 FROM pages WHERE id = ?').bind(id).first(); i++) id = slugify(name);
         const admin = rand(24);
-        const dup = await findDuplicate(db, name, died, id);
         const sched = Array.isArray(b.sched) ? b.sched.slice(0, 30) : [];
         await db.batch([
           db.prepare(`INSERT INTO pages (id, name, nick, born, died, obit, addr, lat, lng, addr_note, show_map, contact_name, contact_rel, contact_phone, show_phone, contact_fb, creator_name, creator_rel, qr_wallet, qr_acct, admin_hash, pin_hash, recovery_hash, status, interred, dup_of, qr_hold, created, updated)
@@ -312,17 +410,37 @@ export default {
             .bind(id, name, s(b.nick, 60), isDate(b.born) ? b.born : null, died, s(b.obit, 2000), s(b.addr, 300), Number(b.lat) || null, Number(b.lng) || null, s(b.addr_note, 300), b.show_map === false ? 0 : 1,
               s(b.contact_name, 80), s(b.contact_rel, 60), normPhone(b.contact_phone), b.show_phone === false ? 0 : 1, s(b.contact_fb, 200),
               s(b.creator_name, 80), s(b.creator_rel, 60), s(b.qr_wallet, 20), s(b.qr_acct, 80),
-              await adminHash(admin), await pinHash(id, pin), await recoveryHash(b.contact_phone, pin), isDate(b.interred) ? b.interred : null, dup ? dup.id : null, dup ? 1 : 0, now, now),
+              await adminHash(admin), await pinHash(id, pin), await recoveryHash(b.contact_phone, pin), isDate(b.interred) ? b.interred : null, null, 0, now, now),
           ...sched.filter(r => r && isDate(r.date)).map((r, i) => db.prepare('INSERT INTO sched (page, kind, title, date, time, place, sort) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, KINDS[r.kind] ? r.kind : 'other', s(r.title, 80), r.date, /^\d{2}:\d{2}$/.test(r.time || '') ? r.time : '', s(r.place, 200), i)),
         ]);
-        return json(req, { id, admin, url: site(env) + '/p/' + id, adminUrl: site(env) + '/admin/#' + id + '.' + admin, duplicate: dup ? { id: dup.id, creator_name: dup.creator_name, creator_rel: dup.creator_rel, created: dup.created } : null });
+        await db.prepare('UPDATE pages SET name_key = ? WHERE id = ?').bind(nameKey(name), id).run();
+        const hold = await recheck(db, id);
+        return json(req, { id, admin, url: site(env) + '/p/' + id, adminUrl: site(env) + '/admin/#' + id + '.' + admin, duplicate: hold, hold });
       }
 
       /* ---- check for an existing page before creating (the wizard asks first) ---- */
       if (p.length === 2 && p[1] === 'exists' && req.method === 'POST') {
         const b = await readJSON(req) || {};
-        const dup = await findDuplicate(db, b.name, b.died, '');
-        return json(req, { duplicate: dup ? { id: dup.id, creator_name: dup.creator_name, creator_rel: dup.creator_rel, created: dup.created } : null });
+        const key = nameKey(b.name);
+        if (!key || !isDate(b.died)) return json(req, { duplicate: null });
+        const d = new Date(b.died + 'T00:00:00Z').getTime();
+        const rows = (await db.prepare(`SELECT id, name, name_key, creator_name, creator_rel, created FROM pages WHERE died BETWEEN ? AND ? AND status != 'deleted' ORDER BY created LIMIT 300`).bind(dayIso(d - 3 * 86400e3), dayIso(d + 3 * 86400e3)).all()).results;
+        const dup = rows.find(r => (r.name_key || nameKey(r.name)) === key);
+        return json(req, { duplicate: dup ? { id: dup.id, name: dup.name, creator_name: dup.creator_name, creator_rel: dup.creator_rel, created: dup.created } : null });
+      }
+
+      /* ---- lost link AND PIN: ask the moderator ---- */
+      if (p.length === 2 && p[1] === 'help' && req.method === 'POST') {
+        const b = await readJSON(req) || {};
+        if (!await turnstile(env, req, b.turnstile)) return fail(req, 'Hindi na-verify. I-refresh at subukan ulit.', 403);
+        if (await rateHit(db, req, 'help', 5)) return fail(req, 'Marami nang request mula sa koneksyong ito ngayong araw.', 429);
+        const m = /\/p\/([a-z0-9-]+)/.exec(s(b.page, 300)) || /^([a-z0-9-]+)$/.exec(s(b.page, 80));
+        const pg = m ? await db.prepare(`SELECT id, contact_fb, contact_phone FROM pages WHERE id = ? AND status != 'deleted'`).bind(m[1]).first() : null;
+        if (!pg) return fail(req, 'Hindi mahanap ang page. I-paste ang public link nito (hal. damayan.dunong.org/p/juan-dela-cruz-x7k2).', 404);
+        const via = b.via === 'fb' && pg.contact_fb ? 'fb' : 'phone';
+        if (!s(b.who, 80)) return fail(req, 'Ilagay ang pangalan mo.');
+        await db.prepare('INSERT INTO requests (page, who, rel, via, note, ip, created) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(pg.id, s(b.who, 80), s(b.rel, 60), via, s(b.note, 600), ip(req), now).run();
+        return json(req, { ok: true, via });
       }
 
       /* ---- lost admin link ---- */
@@ -416,11 +534,12 @@ export default {
             db.prepare('SELECT id, kind, title, date, time, place FROM sched WHERE page = ? ORDER BY date, time, sort').bind(id).all(),
             db.prepare('SELECT id, name, text, hidden, created FROM messages WHERE page = ? ORDER BY created DESC LIMIT 500').bind(id).all(),
             db.prepare('SELECT id, name, show, ref, amount, note, source, status, created, confirmed FROM gifts WHERE page = ? AND status != ? ORDER BY created DESC LIMIT 1000').bind(id, 'deleted').all(),
-            db.prepare(`SELECT id, creator_name, creator_rel, created, qr_hold, dup_answer FROM pages WHERE dup_of = ? AND status != 'deleted'`).bind(id).all(),
+            db.prepare(`SELECT id, name, creator_name, creator_rel, created, qr_hold, dup_answer, dup_reason FROM pages WHERE dup_of = ? AND status != 'deleted'`).bind(id).all(),
             pg.dup_of ? db.prepare('SELECT id, creator_name, creator_rel FROM pages WHERE id = ?').bind(pg.dup_of).first() : null,
           ]);
           const { admin_hash, pin_hash, recovery_hash, ...safe } = pg;
-          return json(req, { ...safe, abuloy_open: abuloyOpen(pg), sched: sched.results, messages: msgs.results, gifts: gifts.results, dup_alerts: dupAlerts.results, dup_parent: dupParent, url: site(env) + '/p/' + id });
+          const lab = r => (r || '').split(',').filter(Boolean).map(x => REASON_LABEL[x] || x);
+          return json(req, { ...safe, dup_labels: lab(pg.dup_reason), abuloy_open: abuloyOpen(pg), sched: sched.results, messages: msgs.results, gifts: gifts.results, dup_alerts: dupAlerts.results.map(r => ({ ...r, labels: lab(r.dup_reason) })), dup_parent: dupParent, url: site(env) + '/p/' + id });
         }
         if (!sub && req.method === 'PUT') {
           const b = await readJSON(req) || {};
@@ -431,8 +550,11 @@ export default {
           if (!sets.length) return fail(req, 'Walang babaguhin.');
           if (frozen && 'contact_phone' in b && normPhone(b.contact_phone) !== pg.contact_phone) return fail(req, frozenMsg('ang contact number'), 423);
           if ('name' in b && !F.name(b.name)) return fail(req, 'Kailangan ang pangalan.');
+          if (('contact_phone' in b && normPhone(b.contact_phone) !== pg.contact_phone) || ('contact_fb' in b && s(b.contact_fb, 200) !== (pg.contact_fb || ''))) { sets.push('contact_changed_at = ?'); vals.push(now); }
+          if ('name' in b) { sets.push('name_key = ?'); vals.push(nameKey(F.name(b.name))); }
           sets.push('updated = ?'); vals.push(now);
           await db.prepare('UPDATE pages SET ' + sets.join(', ') + ' WHERE id = ?').bind(...vals, id).run();
+          if ('name' in b || 'died' in b || 'lat' in b || 'lng' in b) await recheck(db, id);
           if ('contact_phone' in b) {
             /* the recovery hash is phone + PIN; the PIN is known only as a hash, so recovery is re-keyed when the PIN is next set */
             await db.prepare('UPDATE pages SET recovery_hash = NULL WHERE id = ?').bind(id).run();
@@ -448,14 +570,31 @@ export default {
         if (sub === 'img' && (p[4] === 'photo' || p[4] === 'qr')) {
           const col = p[4];
           if (col === 'qr' && frozen) return fail(req, frozenMsg('ang QR'), 423);
-          if (req.method === 'DELETE') { await delImage(env, pg[col]); await db.prepare('UPDATE pages SET ' + col + ' = NULL' + (col === 'qr' ? ', qr_name = NULL' : '') + ', updated = ? WHERE id = ?').bind(now, id).run(); return json(req, { ok: true }); }
+          if (req.method === 'DELETE') {
+            await delImage(env, pg[col]);
+            await db.prepare('UPDATE pages SET ' + col + ' = NULL' + (col === 'qr' ? ', qr_name = NULL, qr_fp = NULL' : ', photo_fp = NULL') + ', updated = ? WHERE id = ?').bind(now, id).run();
+            /* a hold that was only about an unreadable QR ends with that QR */
+            if (col === 'qr' && pg.dup_reason === 'qr-hindi-mabasa') await db.prepare(`UPDATE pages SET qr_hold = 0, dup_reason = NULL, dup_strong = 0, dup_of = NULL WHERE id = ?`).bind(id).run();
+            return json(req, { ok: true });
+          }
           if (req.method !== 'PUT') return fail(req, 'Hindi kilala.', 404);
           let key; try { key = await putImage(env, id, col, await req.arrayBuffer()); } catch (e) { return fail(req, e.message); }
           await delImage(env, pg[col]);
           const qrName = col === 'qr' ? s(url.searchParams.get('name'), 80) : null;
-          if (col === 'qr') await db.prepare('UPDATE pages SET qr = ?, qr_name = ?, qr_updated = ?, updated = ? WHERE id = ?').bind(key, qrName, now, now, id).run();
-          else await db.prepare('UPDATE pages SET photo = ?, updated = ? WHERE id = ?').bind(key, now, id).run();
-          return json(req, { key, url: apiBase(env) + '/img/' + key });
+          const fp = s(url.searchParams.get('fp'), 40).toLowerCase();
+          let hold = null;
+          if (col === 'qr') {
+            const qrFp = /^[0-9a-f]{32}$/.test(fp) ? fp : null;
+            await db.prepare('UPDATE pages SET qr = ?, qr_name = ?, qr_fp = ?, qr_updated = ?, updated = ? WHERE id = ?').bind(key, qrName, qrFp, now, now, id).run();
+            /* a readable QR replaces an unreadable one: drop that hold, then check the new QR */
+            if (qrFp && pg.dup_reason === 'qr-hindi-mabasa') await db.prepare(`UPDATE pages SET qr_hold = 0, dup_reason = NULL, dup_strong = 0, dup_of = NULL WHERE id = ?`).bind(id).run();
+            hold = await recheck(db, id, qrFp ? null : 'qr-hindi-mabasa');
+          } else {
+            const photoFp = /^[0-9a-f]{16}(,[0-9a-f]{16})?$/.test(fp) ? fp : null;
+            await db.prepare('UPDATE pages SET photo = ?, photo_fp = ?, updated = ? WHERE id = ?').bind(key, photoFp, now, id).run();
+            if (photoFp) hold = await recheck(db, id);
+          }
+          return json(req, { key, url: apiBase(env) + '/img/' + key, hold });
         }
         if (sub === 'gifts' && req.method === 'POST' && !p[4]) {
           const b = await readJSON(req) || {}; const name = s(b.name, 60); if (!name) return fail(req, 'Ilagay ang pangalan.');
@@ -486,7 +625,7 @@ export default {
         }
         if (sub === 'pin' && req.method === 'POST') {
           const b = await readJSON(req) || {}; const pin = s(b.pin, 6); if (!validPin(pin) || weakPin(pin)) return fail(req, PIN_MSG);
-          await db.prepare('UPDATE pages SET pin_hash = ?, recovery_hash = ?, updated = ? WHERE id = ?').bind(await pinHash(id, pin), await recoveryHash(pg.contact_phone, pin), now, id).run();
+          await db.prepare('UPDATE pages SET pin_hash = ?, recovery_hash = ?, pin_temp = 0, updated = ? WHERE id = ?').bind(await pinHash(id, pin), await recoveryHash(pg.contact_phone, pin), now, id).run();
           return json(req, { ok: true });
         }
         if (sub === 'dup' && req.method === 'POST') {
@@ -522,12 +661,20 @@ export default {
         if (!env.MOD_KEY || bearer(req) !== env.MOD_KEY) return fail(req, 'Hindi pinapayagan.', 401);
         if (p.length === 2 && req.method === 'GET') {
           const [held, reported, totals] = await Promise.all([
-            db.prepare(`SELECT a.id, a.name, a.died, a.creator_name, a.creator_rel, a.created, a.dup_of, a.dup_answer, a.status, b.creator_name AS orig_creator, b.creator_rel AS orig_rel, b.created AS orig_created FROM pages a LEFT JOIN pages b ON b.id = a.dup_of WHERE a.qr_hold = 1 AND a.status != 'deleted' ORDER BY a.created DESC LIMIT 100`).all(),
+            db.prepare(`SELECT a.id, a.name, a.died, a.creator_name, a.creator_rel, a.created, a.dup_of, a.dup_answer, a.dup_reason, a.dup_strong, a.status, b.creator_name AS orig_creator, b.creator_rel AS orig_rel, b.created AS orig_created FROM pages a LEFT JOIN pages b ON b.id = a.dup_of WHERE a.qr_hold = 1 AND a.status != 'deleted' ORDER BY a.created DESC LIMIT 100`).all(),
             db.prepare(`SELECT id, name, died, creator_name, creator_rel, status, reports, created FROM pages WHERE reports > 0 AND status != 'deleted' ORDER BY reports DESC, created DESC LIMIT 100`).all(),
             db.prepare(`SELECT COUNT(*) n, SUM(status = 'wake') wake, SUM(status = 'memorial') memorial, SUM(status = 'hidden') hidden FROM pages WHERE status != 'deleted'`).first(),
           ]);
           const reps = (await db.prepare('SELECT page, reason, details, created FROM reports WHERE done = 0 ORDER BY created DESC LIMIT 300').all()).results;
-          return json(req, { held: held.results, reported: reported.results.map(r => ({ ...r, reasons: reps.filter(x => x.page === r.id) })), totals });
+          const reqs = (await db.prepare(`SELECT r.id AS rid, r.who, r.rel, r.via, r.note, r.created AS asked, p.id, p.name, p.died, p.created, p.status, p.creator_name, p.creator_rel, p.contact_name, p.contact_rel, p.contact_phone, p.contact_fb, p.contact_changed_at, p.verified_by, p.recovered_at, p.rec_lock, p.pin_lock, p.qr_acct, p.qr_name, p.qr_updated,
+              (SELECT COUNT(*) FROM gifts g WHERE g.page = p.id AND g.status = 'confirmed') AS gifts, (SELECT COUNT(*) FROM messages m WHERE m.page = p.id) AS msgs
+            FROM requests r JOIN pages p ON p.id = r.page WHERE r.done = 0 ORDER BY r.created DESC LIMIT 100`).all()).results;
+          const lab = r => (r || '').split(',').filter(Boolean).map(x => REASON_LABEL[x] || x);
+          return json(req, { held: held.results.map(r => ({ ...r, labels: lab(r.dup_reason) })), reported: reported.results.map(r => ({ ...r, reasons: reps.filter(x => x.page === r.id) })), requests: reqs, totals });
+        }
+        if (p.length === 4 && p[2] === 'req' && req.method === 'POST') {
+          await db.prepare('UPDATE requests SET done = 1 WHERE id = ?').bind(Number(p[3])).run();
+          return json(req, { ok: true });
         }
         if (p.length === 3 && req.method === 'POST') {
           const id = s(p[2], 80), b = await readJSON(req) || {}, a = b.action;
@@ -536,6 +683,14 @@ export default {
           else if (a === 'hide') await db.prepare(`UPDATE pages SET status = 'hidden', updated = ? WHERE id = ?`).bind(now, id).run();
           else if (a === 'unhide') await db.prepare(`UPDATE pages SET status = CASE WHEN interred IS NOT NULL AND interred < ? THEN 'memorial' ELSE 'wake' END, reports = 0, updated = ? WHERE id = ?`).bind(day(), now, id).run();
           else if (a === 'clear') await db.batch([db.prepare('UPDATE reports SET done = 1 WHERE page = ?').bind(id), db.prepare('UPDATE pages SET reports = 0 WHERE id = ?').bind(id)]);
+          else if (a === 'reissue') {
+            let pin; do { pin = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0'); } while (weakPin(pin));
+            const admin = rand(24);
+            await db.prepare('UPDATE pages SET admin_hash = ?, pin_hash = ?, recovery_hash = ?, pin_temp = 1, recovered_at = ?, pin_fails = 0, pin_lock = 0, rec_fails = 0, rec_lock = 0, updated = ? WHERE id = ?')
+              .bind(await adminHash(admin), await pinHash(id, pin), await recoveryHash(pg.contact_phone, pin), now, now, id).run();
+            if (b.rid) await db.prepare('UPDATE requests SET done = 1 WHERE id = ?').bind(Number(b.rid)).run();
+            return json(req, { ok: true, adminUrl: site(env) + '/admin/#' + id + '.' + admin, pin });
+          }
           else if (a === 'unlock') await db.prepare('UPDATE pages SET pin_fails = 0, pin_lock = 0, rec_fails = 0, rec_lock = 0 WHERE id = ?').bind(id).run();
           else if (a === 'verify') await db.prepare('UPDATE pages SET verified_by = ?, updated = ? WHERE id = ?').bind(s(b.by, 80) || null, now, id).run();
           else if (a === 'delete') {
