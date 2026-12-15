@@ -1,4 +1,4 @@
-# Damayan API (Cloudflare Worker + D1 + R2)
+# Akay API (Dunong Damayan) — Cloudflare Worker + D1 + R2
 
 Everything the pages share (the wake page, schedule, condolence messages, "I sent" notices, reports) lives in one small Worker with a D1 database and an R2 bucket for photos. The app never holds money: the family's own GCash/Maya QR image is shown as uploaded, and mourners pay inside their own wallet app.
 

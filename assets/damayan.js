@@ -1,4 +1,4 @@
-/* Damayan — shared helpers. Made by Dunong (https://dunong.org). */
+/* Akay / Dunong Damayan — shared helpers. Made by Dunong (https://dunong.org). */
 (function () {
   var C = window.DAMAYAN || {};
   var D = window.Dm = {};

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Damayan site builder. Run from the repo root: python3 tools/build.py
+"""Dunong Damayan site builder (strand pages, Akay app pages, guides). Run from the repo root: python3 tools/build.py
 - Builds guides (Tagalog at /guides/<slug>/, English at /guides/en/<slug>/) and /guides/index.html from tools/guides.py
 - Inserts the shared Dunong bar and family footer into app pages (<!--DBAR--> / <!--DFAM--> markers, re-run safe)
 - Copies p/index.html to 404.html (GitHub Pages fallback for /p/<slug> until the Worker route is set)
@@ -12,6 +12,10 @@ from guides import GUIDES
 
 SITE = 'https://damayan.dunong.org'
 DBAR = open(os.path.join(ROOT, 'tools/snippets/dbar.html'), encoding='utf-8').read().strip()
+_D = '<a class="dbar-s" href="https://damayan.dunong.org/" style="--dbc:#d9842f">Damayan</a>'
+assert _D in DBAR
+DBAR_AKAY = DBAR.replace(_D, _D + '<span class="dbar-sep" aria-hidden="true">/</span><a class="dbar-s" href="https://damayan.dunong.org/akay/" style="--dbc:#d9842f">Akay</a>')
+APP_PAGES = ('/akay/', '/gumawa/', '/admin/', '/pangako/')
 DFAM = open(os.path.join(ROOT, 'tools/snippets/dfam.html'), encoding='utf-8').read().strip()
 BEACON = """<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "77a8cf904a3b4189ab30166551de8e02"}'></script>"""
 
@@ -23,7 +27,8 @@ def dfam_for(path):
 def insert_shared(text, path):
     bar_re = re.compile(r'<!--DBAR-->|<!-- dunong-bar -->.*?<!-- /dunong-bar -->', re.S)
     fam_re = re.compile(r'<!--DFAM-->|<!-- dunong-family -->.*?<!-- /dunong-family -->', re.S)
-    text = bar_re.sub(lambda m: DBAR, text, count=1)
+    bar = DBAR_AKAY if path in APP_PAGES else DBAR
+    text = bar_re.sub(lambda m: bar, text, count=1)
     text = fam_re.sub(lambda m: dfam_for(path), text, count=1)
     return text
 
@@ -61,19 +66,19 @@ def guide_page(g, lang):
     import json
     others = [x for x in GUIDES if x['slug'] != g['slug']]
     more = ''.join('<a href="%s"><b>%s</b><br><span class="muted">%s</span></a>' % (('/guides/%s/' if lang == 'tl' else '/guides/en/%s/') % x['slug'], esc(x[lang]['title']), esc(x[lang]['desc'])) for x in others)
-    L = dict(tl=dict(back='‹ Mga gabay', lang='Tagalog', olang='English', tocl='Nilalaman', cta='Gumawa ng libreng page ng lamay para sa inyong pamilya: schedule, direksyon, pakikiramay, at abuloy na diretso sa GCash o Maya ninyo.', ctab='Gumawa ng page ›', more='Iba pang gabay', upd='Na-update'),
-             en=dict(back='‹ Guides', lang='English', olang='Tagalog', tocl='Contents', cta='Make a free wake page for your family: schedule, directions, condolences, and abuloy straight to your GCash or Maya.', ctab='Make a page ›', more='More guides', upd='Updated'))[lang]
+    L = dict(tl=dict(back='‹ Mga gabay', lang='Tagalog', olang='English', tocl='Nilalaman', cta='Gumawa ng libreng Akay page para sa lamay ng inyong pamilya: schedule, direksyon, pakikiramay, at abuloy na diretso sa GCash o Maya ninyo.', ctab='Gumawa ng page ›', more='Iba pang gabay', upd='Na-update'),
+             en=dict(back='‹ Guides', lang='English', olang='Tagalog', tocl='Contents', cta='Make a free Akay page for your family\'s wake: schedule, directions, condolences, and abuloy straight to your GCash or Maya.', ctab='Make a page ›', more='More guides', upd='Updated'))[lang]
     return f'''<!DOCTYPE html>
 <!-- Made by Dunong (https://dunong.org). Free to use and share. Keep the visible "Made by Dunong" credit and do not sell it. -->
 <html lang="{'fil' if lang == 'tl' else 'en'}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{esc(c['title'])} · Damayan</title>
+<title>{esc(c['title'])} · Dunong Damayan</title>
 <meta name="description" content="{esc(c['desc'])}">
 <link rel="canonical" href="{SITE}{path}"><link rel="alternate" hreflang="fil" href="{SITE}/guides/{g['slug']}/"><link rel="alternate" hreflang="en" href="{SITE}/guides/en/{g['slug']}/"><link rel="alternate" hreflang="x-default" href="{SITE}/guides/{g['slug']}/">
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml"><meta name="theme-color" content="#e3c786">
-<meta property="og:type" content="article"><meta property="og:site_name" content="Damayan"><meta property="og:title" content="{esc(c['h1'])}"><meta property="og:description" content="{esc(c['desc'])}"><meta property="og:url" content="{SITE}{path}"><meta property="og:image" content="{SITE}/assets/og.png"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Dunong Damayan"><meta property="og:title" content="{esc(c['h1'])}"><meta property="og:description" content="{esc(c['desc'])}"><meta property="og:url" content="{SITE}{path}"><meta property="og:image" content="{SITE}/assets/og.png"><meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap"></noscript>
@@ -103,8 +108,8 @@ def guide_page(g, lang):
 
 def guides_index(lang):
     path = '/guides/' if lang == 'tl' else '/guides/en/'
-    L = dict(tl=dict(title='Mga gabay para sa pamilyang namatayan · Damayan', desc='Libreng gabay sa Tagalog: DSWD burial assistance, Free Funeral Services Act, SSS/GSIS/Pag-IBIG benefits, death certificate, gastos sa burol, pakikiramay message, at programa sa lamay.', h1='Mga gabay para sa pamilyang namatayan', lead='Tulong mula sa gobyerno at mga praktikal na gabay sa lamay, sa simpleng salita. Libre.', read='Basahin ›', olang='English', opath='/guides/en/', home='‹ Damayan'),
-             en=dict(title='Guides for bereaved families · Damayan', desc='Free guides in English: DSWD burial assistance, the Free Funeral Services Act, SSS/GSIS/Pag-IBIG benefits, death certificates, funeral costs, condolence messages, and a wake program.', h1='Guides for bereaved families', lead='Government help and practical wake guides, in plain words. Free.', read='Read ›', olang='Tagalog', opath='/guides/', home='‹ Damayan'))[lang]
+    L = dict(tl=dict(title='Mga gabay para sa pamilyang namatayan · Dunong Damayan', desc='Libreng gabay sa Tagalog: DSWD burial assistance, Free Funeral Services Act, SSS/GSIS/Pag-IBIG benefits, death certificate, gastos sa burol, pakikiramay message, at programa sa lamay.', h1='Mga gabay para sa pamilyang namatayan', lead='Tulong mula sa gobyerno at mga praktikal na gabay sa lamay, sa simpleng salita. Libre.', read='Basahin ›', olang='English', opath='/guides/en/', home='‹ Damayan'),
+             en=dict(title='Guides for bereaved families · Dunong Damayan', desc='Free guides in English: DSWD burial assistance, the Free Funeral Services Act, SSS/GSIS/Pag-IBIG benefits, death certificates, funeral costs, condolence messages, and a wake program.', h1='Guides for bereaved families', lead='Government help and practical wake guides, in plain words. Free.', read='Read ›', olang='Tagalog', opath='/guides/', home='‹ Damayan'))[lang]
     cards = ''.join('<a class="g" href="%s"><span class="i">%s</span><b>%s</b><span>%s</span></a>' % (('/guides/%s/' if lang == 'tl' else '/guides/en/%s/') % g['slug'], g['icon'], esc(g[lang]['title']), esc(g[lang]['desc'])) for g in GUIDES)
     return f'''<!DOCTYPE html>
 <!-- Made by Dunong (https://dunong.org). Free to use and share. Keep the visible "Made by Dunong" credit and do not sell it. -->
@@ -127,7 +132,7 @@ def guides_index(lang):
 <main class="wrap"><div class="gl">{cards}</div>
 <div class="cta" style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin:36px 0 0;padding:18px 20px;border-radius:16px;background:var(--mat);color:#2b2414"><p style="margin:0;flex:1 1 240px;font-weight:600;color:#2b2414">{'Gumawa ng libreng page ng lamay para sa inyong pamilya.' if lang == 'tl' else 'Make a free wake page for your family.'}</p><a class="btn" href="/gumawa/">{'Gumawa ng page ›' if lang == 'tl' else 'Make a page ›'}</a></div>
 </main>
-<footer class="foot"><div class="in"><a href="/">Damayan</a><a href="/pangako/">Pangako</a><a href="https://agapay.dunong.org/">Dunong Agapay</a><span>Made by <a href="https://dunong.org" target="_blank" rel="noopener">Dunong</a></span></div></footer>
+<footer class="foot"><div class="in"><a href="/">Damayan</a><a href="/akay/">Akay</a><a href="/pangako/">Pangako</a><a href="https://agapay.dunong.org/">Dunong Agapay</a><span>Made by <a href="https://dunong.org" target="_blank" rel="noopener">Dunong</a></span></div></footer>
 {dfam_for(path)}
 </body>
 </html>
@@ -140,14 +145,14 @@ def write(path, text):
 
 def main():
     today = datetime.date.today().isoformat()
-    urls = [('/', today), ('/gumawa/', today), ('/pangako/', today), ('/guides/', today), ('/guides/en/', today)]
+    urls = [('/', today), ('/akay/', today), ('/gumawa/', today), ('/pangako/', today), ('/guides/', today), ('/guides/en/', today)]
     for g in GUIDES:
         write('/guides/%s/index.html' % g['slug'], guide_page(g, 'tl'))
         write('/guides/en/%s/index.html' % g['slug'], guide_page(g, 'en'))
         urls += [('/guides/%s/' % g['slug'], g['updated']), ('/guides/en/%s/' % g['slug'], g['updated'])]
     write('/guides/index.html', guides_index('tl'))
     write('/guides/en/index.html', guides_index('en'))
-    for path in ['/index.html', '/gumawa/index.html', '/admin/index.html', '/pangako/index.html']:
+    for path in ['/index.html', '/akay/index.html', '/gumawa/index.html', '/admin/index.html', '/pangako/index.html']:
         full = os.path.join(ROOT, path.lstrip('/'))
         t = open(full, encoding='utf-8').read()
         open(full, 'w', encoding='utf-8').write(insert_shared(t, path.replace('index.html', '')))

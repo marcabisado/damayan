@@ -1,4 +1,4 @@
-/* Damayan: Burol & Abuloy page (Dunong) — Cloudflare Worker + D1 + R2.
+/* Akay: Burol & Abuloy page, part of Dunong Damayan — Cloudflare Worker + D1 + R2.
    Made by Dunong (https://dunong.org). Free to use and share; keep the visible "Made by Dunong" credit.
 
    The app NEVER holds or moves money. The family's own GCash/Maya QR image is shown as uploaded;
@@ -300,7 +300,7 @@ const bearer = req => (req.headers.get('Authorization') || '').replace(/^Bearer\
 function ics(p, sched, siteUrl) {
   const esc = v => String(v || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dunong//Damayan//TL', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:' + esc('Lamay ni ' + p.name)];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dunong//Akay//TL', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:' + esc('Lamay ni ' + p.name)];
   for (const r of sched) {
     if (!isDate(r.date)) continue;
     const t = /^\d{2}:\d{2}$/.test(r.time || '') ? r.time.replace(':', '') + '00' : null;
@@ -324,10 +324,10 @@ async function servePage(req, env, id) {
   try { await ensureSchema(env.DB); p = await env.DB.prepare('SELECT id, name, nick, photo, born, died, status FROM pages WHERE id = ?').bind(id).first(); } catch (e) {}
   const live = p && p.status !== 'deleted' && p.status !== 'hidden';
   const esc = v => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-  const title = live ? (p.status === 'memorial' ? 'Sa alaala ni ' + p.name : 'Lamay ni ' + p.name) + ' · Damayan' : 'Damayan';
+  const title = live ? (p.status === 'memorial' ? 'Sa alaala ni ' + p.name : 'Lamay ni ' + p.name) + ' · Akay' : 'Akay';
   const desc = live ? (p.status === 'memorial' ? 'Alaala at pasasalamat.' : 'Schedule ng lamay, direksyon, pakikiramay at abuloy. Diretso sa pamilya ang abuloy.') : 'Burol & Abuloy page para sa pamilya.';
   const img = live && p.photo ? apiBase(env) + '/img/' + p.photo : site(env) + '/assets/og.png';
-  const headTags = `<title>${esc(title)}</title><meta name="robots" content="noindex,nofollow"><meta property="og:type" content="website"><meta property="og:site_name" content="Damayan"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(site(env) + '/p/' + id)}"><meta property="og:image" content="${esc(img)}"><meta name="twitter:card" content="summary_large_image">`;
+  const headTags = `<title>${esc(title)}</title><meta name="robots" content="noindex,nofollow"><meta property="og:type" content="website"><meta property="og:site_name" content="Dunong Damayan"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(site(env) + '/p/' + id)}"><meta property="og:image" content="${esc(img)}"><meta name="twitter:card" content="summary_large_image">`;
   const rw = new HTMLRewriter()
     .on('title', { element(e) { e.remove(); } })
     .on('meta[property^="og:"], meta[name="twitter:card"], meta[name="robots"]', { element(e) { e.remove(); } })
@@ -384,7 +384,7 @@ export default {
       return new Response(obj.body, { headers: { 'Content-Type': obj.httpMetadata?.contentType || 'image/jpeg', 'Cache-Control': 'public, max-age=86400', ...cors(req) } });
     }
 
-    if (p[0] !== 'api') return json(req, { app: 'Damayan', ok: true });
+    if (p[0] !== 'api') return json(req, { app: 'Akay', strand: 'Dunong Damayan', ok: true });
     const db = env.DB;
     try {
       await ensureSchema(db);

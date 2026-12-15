@@ -1,4 +1,4 @@
-# Damayan guides: content in Tagalog (tl) and English (en). Built by tools/build.py.
+# Dunong Damayan guides (linked from Akay): content in Tagalog (tl) and English (en). Built by tools/build.py.
 # Keep facts hedged with dates; laws and amounts change. Last checked: December 2026.
 
 GUIDES = [
@@ -512,7 +512,7 @@ tl=dict(
 <li><b>Unang araw pa lang, pumunta sa DSWD o MSWDO.</b> Ang <a href="/guides/dswd-burial-assistance/">AICS</a> at ang <a href="/guides/free-funeral-services-act/">RA 12309</a> ang pinakamalaking tulong. Mas maaga, mas mabilis.</li>
 <li><b>I-claim ang SSS, GSIS o Pag-IBIG.</b> Hanggang ₱60,000 (SSS) o ₱50,000 (GSIS) ang funeral benefit. Tingnan ang <a href="/guides/sss-gsis-pagibig-death-benefits/">gabay</a>.</li>
 <li><b>Itanong sa LGU, congressman, church at kooperatiba</b> kung may burial assistance o damayan fund.</li>
-<li><b>Gumawa ng Damayan page</b> para sa abuloy: makakapagpadala ang mga kamag-anak at kaibigan mula sa malayo, diretso sa GCash o Maya ng pamilya, at alam ng lahat ang schedule. <a href="/gumawa/">Gumawa ng page ›</a></li>
+<li><b>Gumawa ng Akay page</b> para sa abuloy: makakapagpadala ang mga kamag-anak at kaibigan mula sa malayo, diretso sa GCash o Maya ng pamilya, at alam ng lahat ang schedule. <a href="/gumawa/">Gumawa ng page ›</a></li>
 <li><b>Magtakda ng petsa ng libing na kaya ng pamilya.</b> Mas mahal ang bawat araw ng paglagpas. Ang 3 hanggang 5 gabi ay karaniwan at sapat; hindi sukatan ng pagmamahal ang haba ng lamay.</li>
 <li><b>Isaalang-alang ang cremation</b> kung tanggap ng pamilya at ng pananampalataya: mas mura sa kabuuan at walang pangmatagalang bayad sa nitso.</li>
 </ol>
@@ -576,7 +576,7 @@ en=dict(
 <li><b>Go to the DSWD or MSWDO on the first day.</b> <a href="/guides/en/dswd-burial-assistance/">AICS</a> and <a href="/guides/en/free-funeral-services-act/">RA 12309</a> are the biggest sources of help. The earlier, the faster.</li>
 <li><b>Claim SSS, GSIS or Pag-IBIG.</b> The funeral benefit is up to ₱60,000 (SSS) or ₱50,000 (GSIS). See the <a href="/guides/en/sss-gsis-pagibig-death-benefits/">guide</a>.</li>
 <li><b>Ask the LGU, congressman, church and cooperative</b> about burial assistance or a damayan fund.</li>
-<li><b>Make a Damayan page</b> for abuloy: relatives and friends far away can send directly to the family's GCash or Maya, and everyone knows the schedule. <a href="/gumawa/">Make a page ›</a></li>
+<li><b>Make an Akay page</b> for abuloy: relatives and friends far away can send directly to the family's GCash or Maya, and everyone knows the schedule. <a href="/gumawa/">Make a page ›</a></li>
 <li><b>Set a burial date the family can afford.</b> Each extra day costs more. Three to five nights is common and enough; the length of the wake is not a measure of love.</li>
 <li><b>Consider cremation</b> if the family and their faith accept it: cheaper overall and no long-term niche fees.</li>
 </ol>
@@ -655,7 +655,7 @@ tl=dict(
 <p class="note">Sariling salin at pagbabanggit sa mga talata; gamitin ang Bibliyang ginagamit ng pamilya kung mamarapatin.</p>
 
 <h2>Kapag nagpadala ng abuloy</h2>
-<p>Sa Damayan page, pagkatapos mag-scan ng QR, i-tap ang "Nagpadala na ako" at ilagay ang pangalan at maikling mensahe. Halimbawa: <i>"Mula sa pamilya Santos ng Cavite. Nakikiramay po kami. Para sa pagkain sa lamay."</i> Hindi kailangang sabihin ang halaga; pamilya lang ang nakakakita nito.</p>
+<p>Sa Akay page, pagkatapos mag-scan ng QR, i-tap ang "Nagpadala na ako" at ilagay ang pangalan at maikling mensahe. Halimbawa: <i>"Mula sa pamilya Santos ng Cavite. Nakikiramay po kami. Para sa pagkain sa lamay."</i> Hindi kailangang sabihin ang halaga; pamilya lang ang nakakakita nito.</p>
 
 <h2>Mga dapat iwasan</h2>
 <ul>
@@ -720,7 +720,7 @@ en=dict(
 <p class="note">Verses are quoted from public-domain translations; use the family's own Bible version where fitting.</p>
 
 <h2>When you send abuloy</h2>
-<p>On a Damayan page, after scanning the QR, tap "I have sent" and enter your name and a short message. For example: <i>"From the Santos family of Cavite. Our condolences. For the food at the wake."</i> You do not need to state the amount; only the family sees it.</p>
+<p>On an Akay page, after scanning the QR, tap "I have sent" and enter your name and a short message. For example: <i>"From the Santos family of Cavite. Our condolences. For the food at the wake."</i> You do not need to state the amount; only the family sees it.</p>
 
 <h2>What to avoid</h2>
 <ul>
@@ -782,7 +782,7 @@ tl=dict(
 <p>Iwasan: ang listahan ng mga nagawa (parang resume), mga private na pamilyang alitan, at mga biro na hindi maiintindihan ng lahat.</p>
 
 <h2>Huling gabi ng lamay</h2>
-<p>Karaniwang mas mahaba (45–60 min) at mas maraming nagbabahagi. Puwedeng magdagdag ng <b>pagbasa ng mga mensahe</b> mula sa mga hindi nakarating (hal. mula sa Pakikiramay wall ng Damayan page), <b>slideshow ng mga larawan</b>, at <b>pasasalamat ng pamilya</b> sa lahat ng tumulong. Ipaalam nang malinaw ang oras ng pag-alis bukas, ang ruta, at kung saan ang libing.</p>
+<p>Karaniwang mas mahaba (45–60 min) at mas maraming nagbabahagi. Puwedeng magdagdag ng <b>pagbasa ng mga mensahe</b> mula sa mga hindi nakarating (hal. mula sa "Kaisa ninyo kami" wall ng Akay page), <b>slideshow ng mga larawan</b>, at <b>pasasalamat ng pamilya</b> sa lahat ng tumulong. Ipaalam nang malinaw ang oras ng pag-alis bukas, ang ruta, at kung saan ang libing.</p>
 
 <h2>Sa araw ng libing (maikling programa sa sementeryo, 15–20 min)</h2>
 <ol>
@@ -852,7 +852,7 @@ en=dict(
 <p>Avoid: a list of achievements (like a resume), private family conflicts, and inside jokes most people will not understand.</p>
 
 <h2>The last night of the wake</h2>
-<p>Usually longer (45–60 min) with more people sharing. You can add <b>reading messages</b> from those who could not come (for example, from the Damayan page's condolence wall), a <b>photo slideshow</b>, and the <b>family's thanks</b> to everyone who helped. Announce clearly the departure time tomorrow, the route, and where the burial is.</p>
+<p>Usually longer (45–60 min) with more people sharing. You can add <b>reading messages</b> from those who could not come (for example, from the Akay page's condolence wall), a <b>photo slideshow</b>, and the <b>family's thanks</b> to everyone who helped. Announce clearly the departure time tomorrow, the route, and where the burial is.</p>
 
 <h2>On the day of the burial (short program at the cemetery, 15–20 min)</h2>
 <ol>

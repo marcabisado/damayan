@@ -1,14 +1,19 @@
-# Damayan — Burol & Abuloy page
+# Dunong Damayan — tulong-tulong sa oras ng pangangailangan
 
-Libreng page ng lamay para sa pamilyang Pilipino: schedule ng burol, direksyon, pakikiramay wall, at abuloy na diretso sa GCash o Maya ng pamilya. Walang app, walang account, walang bayad. **Hindi kailanman humahawak ng pera ang Damayan.**
+Damayan is the Dunong strand for tools that help Filipino families in hard times. Its first tool is **Akay**, a Burol & Abuloy page.
 
-Live: https://damayan.dunong.org · Part of [Dunong](https://dunong.org) and listed on [Dunong Agapay](https://agapay.dunong.org).
+## Akay — Burol & Abuloy page
+
+Libreng page ng lamay para sa pamilyang Pilipino: schedule ng burol, direksyon, pakikiramay wall, at abuloy na diretso sa GCash o Maya ng pamilya. Walang app, walang account, walang bayad. **Hindi kailanman humahawak ng pera ang Akay.**
+
+Live: https://damayan.dunong.org (Akay at /akay/) · Part of [Dunong](https://dunong.org) and listed on [Dunong Agapay](https://agapay.dunong.org).
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `index.html` | Homepage (Taglish, indexed) |
+| `index.html` | Dunong Damayan strand homepage |
+| `akay/` | Akay landing page (Taglish, indexed) |
 | `gumawa/` | 5-step wizard to create a page |
 | `p/index.html` | Public wake / memorial page (client-rendered; `404.html` is a copy so GitHub Pages serves `/p/<slug>`) |
 | `admin/` | Family dashboard (`/admin/#<slug>.<token>` + PIN) and lost-link recovery |
