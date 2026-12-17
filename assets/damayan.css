@@ -143,3 +143,17 @@ footer.foot a{color:var(--acd);text-decoration:none;font-weight:600}
 .cf-turnstile{margin:10px 0 0}
 @media(prefers-reduced-motion:reduce){.btn{transition:none}}
 @media print{.top,.actions,.btn,footer.foot,.dbar,.dfam{display:none!important}}
+
+/* ── Laptop & tablet layout (Dec 2026). Phones stay the same. ──
+   Home and app pages (main.wrap) use the wider screen; guide articles keep a
+   comfortable reading width on purpose. */
+@media (min-width:900px){
+  body:has(main.wrap) .top-in,body:has(main.wrap) .hero-in,body:has(main.wrap) footer.foot .in{max-width:1180px}
+  main.wrap{max-width:calc(1180px + 2*max(4vw,14px))}
+  main.wrap>p,main.wrap section>p,main.wrap section>ul:not([class]),main.wrap .call{max-width:52em}
+}
+/* Forms and the wake page itself: wider than a phone, but not stretched across a laptop */
+@media (min-width:900px){
+  body.mid:has(main) .top-in,body.mid:has(main) .head .in,body.mid:has(main) footer.foot .in{max-width:900px}
+  body.mid main.wrap{max-width:calc(900px + 2*max(4vw,14px))}
+}
