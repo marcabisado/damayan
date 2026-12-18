@@ -202,7 +202,7 @@
 
   function build() {
     var css = document.createElement('style');
-    css.textContent = '#dlgPhoto{max-width:min(96vw,560px);max-height:94vh;overflow:auto}' +
+    css.textContent = '#dlgPhoto [hidden]{display:none!important}' + '#dlgPhoto{max-width:min(96vw,560px);max-height:94vh;overflow:auto}' +
       '#dlgPhoto .dlg{padding:16px 16px 18px}' +
       '.pe-stage{position:relative;display:grid;place-items:center;background:var(--band);border-radius:14px;padding:8px;min-height:180px}' +
       '.pe-stage canvas{display:block;max-width:100%;max-height:min(46vh,420px);border-radius:6px;touch-action:none;cursor:grab;box-shadow:0 8px 20px -12px rgba(0,0,0,.5)}' +
