@@ -37,6 +37,7 @@ main{padding-top:20px;padding-bottom:60px}
 .mine a{display:block;padding:10px 0;border-top:1px solid var(--line);text-decoration:none;color:inherit}
 .pinbig{font-size:30px;letter-spacing:.2em;font-weight:700;text-align:center;max-width:220px}
 .hiddenmsg{opacity:.55}
+.cardcta{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .pill{font-size:12.5px;padding:2px 8px;border-radius:999px;background:var(--band);margin-left:6px}
 </style>
 </head>
@@ -47,7 +48,7 @@ main{padding-top:20px;padding-bottom:60px}
 <footer class="foot"><div class="in"><a href="/akay/">Akay</a><a href="/">Damayan</a><a href="/pangako/">Pangako (privacy)</a><a href="/guides/">Mga gabay</a><span>Made by <a href="https://dunong.org" target="_blank" rel="noopener">Dunong</a></span></div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="/assets/config.js"></script><script src="/assets/damayan.js"></script>
+<script src="/assets/config.js"></script><script src="/assets/damayan.js"></script><script src="/assets/card.js"></script>
 <script>
 (function(){
   var D=window.Dm,esc=D.esc,$=function(id){return document.getElementById(id)},app=$('app');
@@ -100,7 +101,7 @@ main{padding-top:20px;padding-bottom:60px}
     if(hid)s+='<div class="call info"><span class="i">🙈</span><div><b>Nakatago ang page.</b><p>Walang makakabukas nito sa link. I-click ang "Ipakita ulit" sa ibaba kung handa na.</p></div></div>';
 
     /* share */
-    s+='<div class="card" style="margin-top:14px"><b>Public link na ipapadala sa lahat</b><a class="linkbox" href="'+esc(P.url)+'" target="_blank">'+esc(P.url)+'</a><div class="actions"><button class="btn gold" id="btnPost">📋 Copy ang official na post</button><button class="btn" id="btnShare">Ipadala sa Messenger / FB</button><a class="btn line" href="'+esc(P.url)+'" target="_blank">Tingnan ang page ›</a></div><p class="hint">I-post ito mula sa sarili ninyong account. Sinasabi nito sa lahat na ang link na galing sa inyo ang official.</p></div>';
+    s+='<div class="card" style="margin-top:14px"><b>Public link na ipapadala sa lahat</b><a class="linkbox" href="'+esc(P.url)+'" target="_blank">'+esc(P.url)+'</a><div class="actions"><button class="btn gold" id="btnPost">📋 Copy ang official na post</button><button class="btn" id="btnShare">Ipadala sa Messenger / FB</button><a class="btn line" href="'+esc(P.url)+'" target="_blank">Tingnan ang page ›</a></div><p class="hint">I-post ito mula sa sarili ninyong account. Sinasabi nito sa lahat na ang link na galing sa inyo ang official.</p><div class="cardcta"><button class="btn soft wide" id="btnCard">🕯️ Gumawa ng memorial card (larawan)</button><p class="hint">Tahimik at magalang na larawan na may pangalan, larawan, schedule at link ng page. Walang abuloy o QR ng GCash/Maya sa card; nasa page lang ang mga iyon.</p></div></div>';
 
     /* abuloy */
     s+=sec('abuloy','💛 Abuloy log');
@@ -148,6 +149,7 @@ main{padding-top:20px;padding-bottom:60px}
     document.querySelectorAll('[data-jump]').forEach(function(a){a.onclick=function(e){e.preventDefault();var t=$(a.dataset.jump);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})}});
     $('btnPost').onclick=function(){D.copy(D.officialPost({name:P.name,died:P.died,url:P.url,creator_name:P.creator_name,contact_name:P.contact_name}),'Na-copy ang post. I-paste sa Facebook o Messenger.')};
     $('btnShare').onclick=function(){D.share('Lamay ni '+P.name,'Schedule ng lamay, direksyon at abuloy na diretso sa pamilya:',P.url)};
+    $('btnCard').onclick=function(){D.openCard(function(){return {name:P.name,nick:P.nick,born:P.born,died:P.died,photo:P.photo?D.img(P.photo):'',status:P.status,sched:P.sched||[],addr:P.addr,interred:P.interred,url:P.url}})};
     document.querySelectorAll('[data-dup]').forEach(function(b){b.onclick=function(){var ours=b.dataset.ours==='1';if(!ours&&!confirm('Ire-report at itatago ang page na iyon. Sigurado?'))return;D.call('/api/a/'+A.id+'/dup',{body:{id:b.dataset.dup,ours:ours},auth:auth}).then(load).catch(err)}});
     document.querySelectorAll('[data-gift]').forEach(function(b){b.onclick=function(){if(b.dataset.st==='deleted'&&!confirm('Alisin ang entry na ito?'))return;D.call('/api/a/'+A.id+'/gifts/'+b.dataset.gift,{body:{status:b.dataset.st},auth:auth}).then(load).catch(err)}});
     $('btnCash').onclick=function(){var n=$('cName').value.trim();if(!n)return D.toast('Ilagay ang pangalan.');D.call('/api/a/'+A.id+'/gifts',{body:{name:n,amount:$('cAmt').value,note:$('cNote').value.trim(),show:$('cShow').checked},auth:auth}).then(load).catch(err)};

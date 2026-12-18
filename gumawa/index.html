@@ -153,6 +153,8 @@ main{padding-top:22px;padding-bottom:60px}
       <a class="linkbox" id="pubLink" target="_blank"></a>
       <div class="actions"><button class="btn gold" id="btnPost">📋 Copy ang official na post</button><button class="btn" id="btnShare">Ipadala sa Messenger / FB</button></div>
       <p class="hint">Ang "official na post" ay may handa nang mensahe at paalala na sa account mo lang galing ang link.</p>
+      <div class="actions" style="margin-top:12px"><button class="btn soft wide" id="btnCard">🕯️ Gumawa ng memorial card (larawan)</button></div>
+      <p class="hint">Tahimik at magalang na larawan na may pangalan, larawan, schedule at link ng page. Walang abuloy o QR ng GCash/Maya sa card; nasa page lang ang mga iyon.</p>
     </div>
     <div class="call must"><span class="i" aria-hidden="true">🔑</span><div><b>I-SAVE NGAYON ANG ADMIN LINK. Huwag itong ibigay sa iba.</b><p>Ito lang ang daan para mabago ang page, makita ang abuloy, at itago o burahin ang page. Walang email o password: ang link na ito at ang PIN ninyo ang susi. I-copy at itago sa Notes o ipadala sa sarili sa Messenger.</p></div></div>
     <div class="card">
@@ -168,7 +170,7 @@ main{padding-top:22px;padding-bottom:60px}
 </main>
 <footer class="foot"><div class="in"><a href="/akay/">Akay</a><a href="/">Damayan</a><a href="/pangako/">Pangako (privacy)</a><a href="/guides/">Mga gabay</a><span>Made by <a href="https://dunong.org" target="_blank" rel="noopener">Dunong</a></span></div></footer>
 
-<script src="/assets/config.js"></script><script src="/assets/damayan.js"></script>
+<script src="/assets/config.js"></script><script src="/assets/damayan.js"></script><script src="/assets/card.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 (function(){
@@ -273,6 +275,8 @@ main{padding-top:22px;padding-bottom:60px}
   };
   $('btnPost').onclick=function(){var r=S.created;D.copy(D.officialPost({name:$('name').value.trim(),died:$('died').value,url:r.url,creator_name:$('crName').value.trim(),contact_name:$('cName').value.trim()}),'Na-copy ang post. I-paste sa Facebook o Messenger.')};
   $('btnShare').onclick=function(){var r=S.created;D.share('Lamay ni '+$('name').value.trim(),'Schedule ng lamay, direksyon at abuloy na diretso sa pamilya:',r.url)};
+  var cardPhoto='';
+  $('btnCard').onclick=function(){var r=S.created;if(!r)return;if(S.photo&&!cardPhoto)cardPhoto=URL.createObjectURL(S.photo);D.openCard(function(){return {name:$('name').value.trim(),nick:$('nick').value.trim(),born:$('born').value||null,died:$('died').value,photo:S.photo?cardPhoto:'',status:'wake',sched:buildSched(),addr:$('addr').value.trim(),interred:$('noInter').checked?null:($('inter').value||null),url:r.url}})};
   $('btnAdm').onclick=function(){D.copy(S.created.adminUrl,'Na-copy ang admin link. Itago ito.')};
 })();
 </script>
