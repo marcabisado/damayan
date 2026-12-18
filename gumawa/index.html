@@ -45,6 +45,7 @@ main{padding-top:22px;padding-bottom:60px}
   <section class="step on" data-step="1">
     <h2>Sino ang pumanaw?</h2>
     <p class="lead">Ang pangalan at larawan ang unang makikita ng lahat sa Messenger.</p>
+    <div class="wordbox" id="wordBox"></div>
     <label class="f"><span>Buong pangalan</span><input class="in" id="name" placeholder="Hal. Juan Dela Cruz" autocomplete="off" maxlength="120"></label>
     <label class="f"><span>Palayaw <em>(optional)</em></span><input class="in" id="nick" placeholder="Hal. Tatay Juan, Lolo Juaning" maxlength="60"></label>
     <div class="f"><span style="display:block;font-weight:600;font-size:15px;margin-bottom:5px">Larawan <em style="font-style:normal;font-weight:400;color:var(--soft)">(optional, pero mas mabuti)</em></span>
@@ -153,6 +154,8 @@ main{padding-top:22px;padding-bottom:60px}
       <a class="linkbox" id="pubLink" target="_blank"></a>
       <div class="actions"><button class="btn gold" id="btnPost">📋 Copy ang official na post</button><button class="btn" id="btnShare">Ipadala sa Messenger / FB</button></div>
       <p class="hint">Ang "official na post" ay may handa nang mensahe at paalala na sa account mo lang galing ang link.</p>
+      <div class="actions" style="margin-top:12px"><button class="btn line" id="btnWord">⬇️ I-save bilang Word file</button></div>
+      <p class="hint">Kopya ng detalye at schedule, para sa inyong files o para magamit ulit. Wala rito ang PIN at ang admin link.</p>
       <div class="actions" style="margin-top:12px"><button class="btn soft wide" id="btnCard">🕯️ Gumawa ng memorial card (larawan)</button></div>
       <p class="hint">Tahimik at magalang na larawan na may pangalan, larawan, schedule at link ng page. Walang abuloy o QR ng GCash/Maya sa card; nasa page lang ang mga iyon.</p>
     </div>
@@ -170,7 +173,7 @@ main{padding-top:22px;padding-bottom:60px}
 </main>
 <footer class="foot"><div class="in"><a href="/akay/">Akay</a><a href="/">Damayan</a><a href="/pangako/">Pangako (privacy)</a><a href="/guides/">Mga gabay</a><span>Made by <a href="https://dunong.org" target="_blank" rel="noopener">Dunong</a></span></div></footer>
 
-<script src="/assets/config.js"></script><script src="/assets/damayan.js"></script><script src="/assets/card.js"></script>
+<script src="/assets/config.js"></script><script src="/assets/damayan.js"></script><script src="/assets/card.js"></script><script src="/assets/word.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 (function(){
@@ -278,6 +281,23 @@ main{padding-top:22px;padding-bottom:60px}
   var cardPhoto='';
   $('btnCard').onclick=function(){var r=S.created;if(!r)return;if(S.photo&&!cardPhoto)cardPhoto=URL.createObjectURL(S.photo);D.openCard(function(){return {name:$('name').value.trim(),nick:$('nick').value.trim(),born:$('born').value||null,died:$('died').value,photo:S.photo?cardPhoto:'',status:'wake',sched:buildSched(),addr:$('addr').value.trim(),interred:$('noInter').checked?null:($('inter').value||null),url:r.url}})};
   $('btnAdm').onclick=function(){D.copy(S.created.adminUrl,'Na-copy ang admin link. Itago ito.')};
+
+  /* Word file: fill the form from a .docx, or save the finished page as one */
+  var defaults={died:D.today(),first:D.today(),nightly:'19:00',interTime:'09:00'};
+  D.word.mount($('wordBox'),{keys:fields,photo:true,
+    get:function(k){return $(k)?$(k).value:''},
+    soft:function(k,cur){return defaults[k]===cur},
+    hasPhoto:function(){return !!S.photo},
+    apply:function(v,x){
+      Object.keys(v).forEach(function(k){if($(k))$(k).value=v[k]});
+      if(v.inter){$('noInter').checked=false;$('interBox').style.display=''}
+      if(v.crName||v.crRel)$('sameAsContact').checked=false;
+      dupChecked='';saveDraft();genSched();
+      if(!x.photo)return;
+      $('picHint').textContent='Inilalagay ang larawan mula sa Word file…';
+      return D.resize(x.photo,1200,.86).then(function(b){S.photo=b;S.photoFp='';D.photoFp(b).then(function(fp){S.photoFp=fp});$('picImg').src=URL.createObjectURL(b);$('picImg').hidden=false;$('picPh').hidden=true;$('picClear').hidden=false;$('picHint').textContent='Larawan mula sa Word file. '+Math.round(b.size/1024)+' KB.'}).catch(function(){$('picHint').textContent='Hindi magamit ang larawan sa Word file. Pumili na lang ng larawan dito.'});
+    }});
+  $('btnWord').onclick=function(){var r=S.created,o={};fields.forEach(function(f){o[f]=$(f).value.trim()});if($('noInter').checked){o.inter='';o.interTime='';o.interPlace='';o.massPlace=''}o.sched=buildSched();o.url=r&&r.url;D.word.download(o,D.word.fileName(o.name)).catch(function(e){D.toast(e.message,4000)})};
 })();
 </script>
 <!-- dunong-family --><nav class="dfam" aria-label="Dunong sites"><style>.dfam{border-top:1px solid rgba(127,140,150,.28);padding:22px max(5vw,16px) 26px;font:14px/1.45 system-ui,sans-serif;color:inherit}.dfam-in{max-width:980px;margin:0 auto}.dfam-h{margin:0 0 10px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;opacity:.72}.dfam-h a{color:inherit;font-weight:700}.dfam ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.dfam li>*{display:block;height:100%;box-sizing:border-box;padding:10px 12px;border:1px solid rgba(127,140,150,.28);border-left:4px solid var(--dfc);border-radius:10px;color:inherit;text-decoration:none}.dfam a.dfam-c:hover,.dfam a.dfam-c:focus-visible{background:rgba(127,140,150,.10)}.dfam b{display:block;font-size:15px}.dfam b img{width:20px;height:20px;border-radius:5px;vertical-align:-4px;margin-right:7px}.dfam span{display:block;opacity:.75}.dfam em{font-style:normal;font-size:12px;opacity:.7}.dfam-fb{margin:12px 0 0;font-size:13.5px;opacity:.85}.dfam-fb a{color:inherit;font-weight:700}@media print{.dfam{display:none!important}}</style><div class="dfam-in"><p class="dfam-h">Bahagi ng <a href="https://dunong.org/">Dunong</a></p><ul><li style="--dfc:#ffb733"><a class="dfam-c" href="https://balita.dunong.org/"><b><img src="https://dunong.org/assets/strands/balita-128.png" alt="" width="20" height="20">Balitang Panalo</b><span>Good news para sa bawat Pilipino, araw-araw</span></a></li><li style="--dfc:#63cccb"><a class="dfam-c" href="https://basa.dunong.org/"><b><img src="https://dunong.org/assets/strands/basa-128.png" alt="" width="20" height="20">Dunong Basa</b><span>Bible-based reading practice para sa mga bata</span></a></li><li style="--dfc:#e3c786"><a class="dfam-c" href="https://agapay.dunong.org/"><b><img src="https://dunong.org/assets/strands/agapay-128.png" alt="" width="20" height="20">Dunong Agapay</b><span>Libreng tools para sa church, school at iba pang organization</span></a></li><li style="--dfc:#d9842f"><a class="dfam-c" href="https://damayan.dunong.org/"><b><img src="https://dunong.org/assets/strands/damayan-128.png" alt="" width="20" height="20">Dunong Damayan</b><span>Tulong-tulong sa oras ng pangangailangan: Akay burol at abuloy page, at mga gabay</span><em>Nandito ka · Home ›</em></a></li><li style="--dfc:#2f7fd0"><a class="dfam-c" href="https://presyo.dunong.org/"><b><img src="https://dunong.org/assets/strands/presyo-128.png" alt="" width="20" height="20">Dunong Presyo</b><span>Libreng tools sa presyo: gas, ₱20 na bigas, padala at papeles</span></a></li><li style="--dfc:#8fcf6a"><a class="dfam-c" href="https://laro.dunong.org/"><b><img src="https://dunong.org/assets/strands/laro-128.png" alt="" width="20" height="20">Dunong Laro</b><span>Libreng Bible games para sa mga bata at kabataan</span></a></li><li style="--dfc:#d9684f"><a class="dfam-c" href="https://bantay.dunong.org/"><b><img src="https://dunong.org/assets/strands/bantay-128.png" alt="" width="20" height="20">Dunong Bantay</b><span>Libreng gabay laban sa scam para sa bawat Pilipino</span></a></li><li style="--dfc:#1b6b3a"><a class="dfam-c" href="https://asenso.dunong.org/"><b><img src="https://dunong.org/assets/strands/asenso-128.png" alt="" width="20" height="20">Dunong Asenso</b><span>Libreng tools para sa negosyo, ipon at pera</span></a></li></ul><p class="dfam-fb">May mali o suggestion? <a href="https://dunong.org/feedback/?page=https%3A%2F%2Fdamayan.dunong.org%2Fgumawa%2F">Sabihin sa amin ›</a></p></div></nav><!-- /dunong-family -->
