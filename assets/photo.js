@@ -10,7 +10,7 @@
   var T = function (tl, en) { return D.t ? D.t(tl, en) : tl; };
   function A(en) { return ' data-en="' + D.esc(en) + '"'; }
 
-  var ASPECTS = { sq: { n: 'Parisukat', en: 'Square', r: 1 }, tall: { n: 'Patayo', en: 'Portrait', r: 0.8 }, full: { n: 'Buong larawan', en: 'Whole photo', r: 0 } };
+  var ASPECTS = { sq: { n: 'Parisukat', en: 'Square', r: 1 }, tall: { n: 'Patayo', en: 'Portrait', r: 0.8 }, wide: { n: 'Pahiga', en: 'Landscape', r: 1.5 }, full: { n: 'Buong larawan', en: 'Whole photo', r: 0 } };
   var FILTERS = [['none', 'Orihinal', 'Original'], ['bw', 'Black & white', 'Black & white'], ['sepia', 'Sepia', 'Sepia'], ['soft', 'Malambot', 'Soft'], ['warm', 'Mainit', 'Warm']];
   var FRAMES = [['none', 'Wala', 'None'], ['gold', 'Gintong linya', 'Gold line'], ['white', 'Puting gilid', 'White border'], ['ribbon', 'Itim na laso', 'Black ribbon'], ['fade', 'Malambot na gilid', 'Soft edge']];
   var BGS = [['white', 'Puti', '#ffffff', '#f4f4f2', 'White'], ['cream', 'Krema', '#f8f2e3', '#e3d4b0', 'Cream'], ['gray', 'Abo', '#ececec', '#a7a7a7', 'Gray'], ['sky', 'Langit', '#eaf1f8', '#9cb7d4', 'Sky'], ['dark', 'Madilim', '#3b362d', '#151310', 'Dark']];

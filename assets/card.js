@@ -11,7 +11,13 @@
   var MON_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var THEMES = {
     dark: { bg1: '#221f19', bg2: '#141210', ink: '#f4eddc', soft: '#cbbfa5', gold: '#cdae62', line: 'rgba(205,174,98,.55)', ph: '#2d2920' },
-    light: { bg1: '#fdfaf3', bg2: '#f2ead8', ink: '#2b2414', soft: '#6a5f4b', gold: '#94742b', line: 'rgba(148,116,43,.5)', ph: '#efe5cc' }
+    light: { bg1: '#fdfaf3', bg2: '#f2ead8', ink: '#2b2414', soft: '#6a5f4b', gold: '#94742b', line: 'rgba(148,116,43,.5)', ph: '#efe5cc' },
+    /* Asul: deep night blue and silver, a candle on top and a few quiet stars */
+    navy: { bg1: '#1f2c45', bg2: '#0f1626', ink: '#eef2f8', soft: '#b3bfd3', gold: '#cfd8e6', line: 'rgba(207,216,230,.45)', ph: '#26344f', orn: 'candle', stars: true },
+    /* Krus: warm cream and sage green, a cross on top and leaves in the corners */
+    sage: { bg1: '#fbfaf4', bg2: '#e9ecdc', ink: '#26301f', soft: '#5d6852', gold: '#5f7a4e', line: 'rgba(95,122,78,.45)', ph: '#e1e6d2', orn: 'cross', leaves: true },
+    /* Larawan: the photo across the top, fading into a dark band with the name */
+    photo: { bg1: '#15130f', bg2: '#12100d', ink: '#f6efde', soft: '#cdc2a8', gold: '#d4b46a', line: 'rgba(212,180,106,.55)', ph: '#2b2720', layout: 'photo', fade: 'rgba(18,16,13,0)', fadeMid: 'rgba(18,16,13,.55)' }
   };
   var SERIF = '"Cormorant Garamond", Georgia, "Noto Serif", "Times New Roman", serif';
   var SANS = 'Outfit, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
@@ -103,6 +109,41 @@
     for (var i = 0; i < 8; i++) { x.save(); x.rotate(i * Math.PI / 4); x.beginPath(); x.ellipse(0, -r * .55, r * .2, r * .45, 0, 0, Math.PI * 2); x.stroke(); x.restore(); }
     x.beginPath(); x.arc(0, 0, r * .14, 0, Math.PI * 2); x.fillStyle = col; x.fill(); x.restore();
   }
+  function candle(x, cx, cy, s, col) {
+    x.save(); x.translate(cx, cy);
+    var glow = x.createRadialGradient(0, -s * .55, 2, 0, -s * .55, s * .9); glow.addColorStop(0, 'rgba(255,214,140,.45)'); glow.addColorStop(1, 'rgba(255,214,140,0)');
+    x.fillStyle = glow; x.beginPath(); x.arc(0, -s * .55, s * .9, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#f3c873'; x.beginPath(); x.moveTo(0, -s * 1.02); x.bezierCurveTo(s * .2, -s * .72, s * .16, -s * .42, 0, -s * .36); x.bezierCurveTo(-s * .16, -s * .42, -s * .2, -s * .72, 0, -s * 1.02); x.fill();
+    x.strokeStyle = col; x.lineWidth = 2.2; x.beginPath(); x.moveTo(0, -s * .36); x.lineTo(0, -s * .26); x.stroke();
+    x.strokeRect(-s * .17, -s * .26, s * .34, s * .86);
+    x.beginPath(); x.moveTo(-s * .42, s * .6); x.lineTo(s * .42, s * .6); x.stroke();
+    x.restore();
+  }
+  function cross(x, cx, cy, s, col, lw) {
+    var a = s * .13, top = -s, bot = s, arm = s * .62, ay = -s * .35;
+    x.save(); x.translate(cx, cy); x.strokeStyle = col; x.lineWidth = lw; x.beginPath();
+    x.moveTo(-a, top); x.lineTo(a, top); x.lineTo(a, ay - a); x.lineTo(arm, ay - a); x.lineTo(arm, ay + a); x.lineTo(a, ay + a); x.lineTo(a, bot);
+    x.lineTo(-a, bot); x.lineTo(-a, ay + a); x.lineTo(-arm, ay + a); x.lineTo(-arm, ay - a); x.lineTo(-a, ay - a); x.closePath(); x.stroke();
+    x.globalAlpha = .5; x.lineWidth = lw * .6; x.beginPath(); x.moveTo(-s * .9, bot + 10); x.lineTo(s * .9, bot + 10); x.stroke();
+    x.restore();
+  }
+  /* a curved stem with leaves, for the corners of the Krus card */
+  function sprig(x, x0, y0, rot, len, col) {
+    x.save(); x.translate(x0, y0); x.rotate(rot); x.strokeStyle = col; x.fillStyle = col; x.lineWidth = 2;
+    x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(len * .5, len * .12, len, 0); x.stroke();
+    for (var i = 1; i <= 5; i++) {
+      var t = i / 6, px = len * t, py = len * .12 * 2 * t * (1 - t), sz = 15 * (1 - t * .45);
+      [-1, 1].forEach(function (sd) { x.save(); x.translate(px, py); x.rotate(sd * .75 + .15); x.globalAlpha = .75; x.beginPath(); x.ellipse(sz * .9, 0, sz, sz * .38, 0, 0, Math.PI * 2); x.fill(); x.restore(); });
+    }
+    x.restore();
+  }
+  function stars(x, col) {
+    var seed = 7; function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+    x.save(); x.fillStyle = col;
+    for (var i = 0; i < 46; i++) { var sx = 70 + rnd() * (W - 140), sy = 70 + rnd() * 330, r = .8 + rnd() * 1.9; if (Math.abs(sx - W / 2) < 110 && sy < 230) continue; x.globalAlpha = .25 + rnd() * .5; x.beginPath(); x.arc(sx, sy, r, 0, Math.PI * 2); x.fill(); }
+    x.restore();
+  }
+  function frame(x, T) { x.strokeStyle = T.line; x.lineWidth = 3; x.strokeRect(36, 36, W - 72, H - 72); x.lineWidth = 1.2; x.strokeRect(50, 50, W - 100, H - 100); }
   function rule(x, cx, y, half, col) {
     x.strokeStyle = col; x.lineWidth = 2; x.beginPath(); x.moveTo(cx - half, y); x.lineTo(cx - 16, y); x.moveTo(cx + 16, y); x.lineTo(cx + half, y); x.stroke();
     x.save(); x.translate(cx, y); x.rotate(Math.PI / 4); x.fillStyle = col; x.fillRect(-5, -5, 10, 10); x.restore();
@@ -132,15 +173,30 @@
       /* background and frame */
       var g = x.createRadialGradient(cx, H * .36, 80, cx, H * .5, H * .85); g.addColorStop(0, T.bg1); g.addColorStop(1, T.bg2);
       x.fillStyle = g; x.fillRect(0, 0, W, H);
-      x.strokeStyle = T.line; x.lineWidth = 3; x.strokeRect(36, 36, W - 72, H - 72);
-      x.lineWidth = 1.2; x.strokeRect(50, 50, W - 100, H - 100);
+      var PL = T.layout === 'photo';
+      if (!PL) frame(x, T);
+      if (T.stars) stars(x, T.gold);
+      if (T.leaves) { sprig(x, 62, 62, Math.PI / 4, 150, T.gold); sprig(x, W - 62, 62, Math.PI * 3 / 4, 150, T.gold); sprig(x, 62, H - 62, -Math.PI / 4, 150, T.gold); if (!opt.qr) sprig(x, W - 62, H - 62, -Math.PI * 3 / 4, 150, T.gold); }
 
       /* the middle: drawn once without ink to measure, then for real at the size that fits */
       var details = D.cardDetails(o), mem = o.status === 'memorial';
       var footH = opt.qr ? 262 : 160, fy = H - 72 - footH;
       function body(ph, nameSize, detSize, ink) {
         var y = 92, nameMax = nameLinesMax;
-        if (ink) flower(x, cx, y + 36, 38, T.gold, 2.2);
+        if (PL) {
+          /* Larawan: the photo fills the top, fading into the band where the name sits */
+          var bandH = ph + 220;
+          if (ink) {
+            x.save(); x.beginPath(); x.rect(0, 0, W, bandH); x.clip();
+            if (photo) { var iw0 = photo.naturalWidth, ih0 = photo.naturalHeight, k0 = Math.max(W / iw0, bandH / ih0), dw0 = iw0 * k0, dh0 = ih0 * k0; x.drawImage(photo, (W - dw0) / 2, -(dh0 - bandH) * (opt.photoSet ? .5 : .3), dw0, dh0); }
+            else { x.fillStyle = T.ph; x.fillRect(0, 0, W, bandH); flower(x, cx, bandH * .45, 110, T.gold, 3); }
+            var fg = x.createLinearGradient(0, bandH * .3, 0, bandH); fg.addColorStop(0, T.fade); fg.addColorStop(.6, T.fadeMid); fg.addColorStop(1, T.bg2);
+            x.fillStyle = fg; x.fillRect(0, bandH * .3, W, bandH * .7 + 1); x.restore();
+            x.fillStyle = T.gold; x.font = '600 25px ' + SANS; spaced(x, TT('SA MAPAGMAHAL NA ALAALA', 'IN LOVING MEMORY'), cx, bandH - 14, 5);
+          }
+          y = bandH + 6;
+        } else {
+        if (ink) { if (T.orn === 'candle') candle(x, cx, y + 40, 52, T.gold); else if (T.orn === 'cross') cross(x, cx, y + 34, 42, T.gold, 2.4); else flower(x, cx, y + 36, 38, T.gold, 2.2); }
         y += 112;
         if (ink) { x.fillStyle = T.gold; x.font = '600 25px ' + SANS; spaced(x, TT('SA MAPAGMAHAL NA ALAALA', 'IN LOVING MEMORY'), cx, y, 5); }
         y += 34;
@@ -159,6 +215,7 @@
           x.lineWidth = 1.5; shapePath(x, shape, cx, pcy, pw, ph, 20); x.stroke();
         }
         y = pcy + pr + 20 + 22;
+        }
         /* name, nickname, dates */
         x.font = '600 ' + nameSize + 'px ' + SERIF;
         var nl = wrap(x, o.name, maxW, nameMax);
@@ -190,8 +247,11 @@
       while (over() && ph > 160) ph -= 10;
       while (over() && nameSize > 50) nameSize -= 2;
       /* spread any spare room evenly: push the whole middle down a little */
-      var spare = Math.max(0, limit - body(ph, nameSize, detSize, false));
-      x.save(); x.translate(0, Math.min(spare / 2, 60)); body(ph, nameSize, detSize, true); x.restore();
+      if (PL) { while (ph < 520 && body(ph + 10, nameSize, detSize, false) <= limit) ph += 10; body(ph, nameSize, detSize, true); frame(x, T); }
+      else {
+        var spare = Math.max(0, limit - body(ph, nameSize, detSize, false));
+        x.save(); x.translate(0, Math.min(spare / 2, 60)); body(ph, nameSize, detSize, true); x.restore();
+      }
 
       /* footer: the page link (and, if chosen, a QR that opens the page) */
       x.strokeStyle = T.line; x.lineWidth = 1.2; x.beginPath(); x.moveTo(PAD + 40, fy); x.lineTo(W - PAD - 40, fy); x.stroke();
@@ -228,8 +288,8 @@
       '<h3 id="cardH">🕯️ Memorial card</h3>' +
       '<p class="muted" style="margin:0 0 10px"' + E('A picture you can post or send. It has no abuloy and no GCash/Maya QR. The link takes people to the page, where the QR and all the details are.') + '>Larawang puwedeng i-post o ipadala. Walang abuloy o GCash/Maya QR dito. Ang link ang magdadala sa page, kung saan nandoon ang QR at lahat ng detalye.</p>' +
       '<div style="position:relative;background:var(--band);border-radius:12px;aspect-ratio:4/5;overflow:hidden;width:min(100%,calc(56vh * .8));margin:0 auto"><img id="cardImg" alt="Preview ng memorial card" style="display:block;width:100%;height:100%;object-fit:contain"><p id="cardWait" class="muted" style="position:absolute;inset:0;place-items:center;margin:0;background:var(--band)"' + E('Making the card…') + '>Ginagawa ang card…</p></div>' +
-      '<div class="row" style="margin-top:12px;gap:8px" role="group" aria-label="Kulay ng card" data-en-al="Card color"><span class="muted" style="margin-right:4px"' + E('Color:') + '>Kulay:</span><button type="button" class="btn sm" data-theme="dark" aria-pressed="true"' + E('Dark') + '>Madilim</button><button type="button" class="btn sm line" data-theme="light" aria-pressed="false"' + E('Light') + '>Maliwanag</button></div>' +
-      '<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap" role="group" aria-label="Hugis ng larawan" data-en-al="Photo shape"><span class="muted" style="margin-right:4px"' + E('Photo shape:') + '>Hugis ng larawan:</span><button type="button" class="btn sm" data-shape="circle" aria-pressed="true"' + E('Circle') + '>Bilog</button><button type="button" class="btn sm line" data-shape="oval" aria-pressed="false">Oval</button><button type="button" class="btn sm line" data-shape="arch" aria-pressed="false"' + E('Arch') + '>Arko</button><button type="button" class="btn sm line" data-shape="square" aria-pressed="false"' + E('Square') + '>Parisukat</button></div>' +
+      '<div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap" role="group" aria-label="Disenyo ng card" data-en-al="Card design"><span class="muted" style="margin-right:4px"' + E('Design:') + '>Disenyo:</span><button type="button" class="btn sm" data-theme="dark" aria-pressed="true"' + E('Dark') + '>Madilim</button><button type="button" class="btn sm line" data-theme="light" aria-pressed="false"' + E('Light') + '>Maliwanag</button><button type="button" class="btn sm line" data-theme="navy" aria-pressed="false"' + E('Blue and candle') + '>Asul at kandila</button><button type="button" class="btn sm line" data-theme="sage" aria-pressed="false"' + E('Cross and leaves') + '>Krus at dahon</button><button type="button" class="btn sm line" data-theme="photo" aria-pressed="false"' + E('Large photo') + '>Malaking larawan</button></div>' +
+      '<div class="row" id="cardShapes" style="margin-top:10px;gap:8px;flex-wrap:wrap" role="group" aria-label="Hugis ng larawan" data-en-al="Photo shape"><span class="muted" style="margin-right:4px"' + E('Photo shape:') + '>Hugis ng larawan:</span><button type="button" class="btn sm" data-shape="circle" aria-pressed="true"' + E('Circle') + '>Bilog</button><button type="button" class="btn sm line" data-shape="oval" aria-pressed="false">Oval</button><button type="button" class="btn sm line" data-shape="arch" aria-pressed="false"' + E('Arch') + '>Arko</button><button type="button" class="btn sm line" data-shape="square" aria-pressed="false"' + E('Square') + '>Parisukat</button></div>' +
       '<div id="cardPhBox" style="margin-top:10px"><button type="button" class="btn sm soft wide" id="cardPh"' + E('✋ Arrange the photo on the card') + '>✋ Ayusin ang larawan sa card</button><p class="hint" id="cardPhHint"></p></div>' +
       '<label class="switch"><input type="checkbox" id="cardQr"><span' + E('Include a QR that opens the page <em style="font-style:normal;color:var(--soft)">(for a printed card at the wake; this is not the abuloy QR)</em>') + '>Isama ang QR na nagbubukas ng page <em style="font-style:normal;color:var(--soft)">(para sa printed na card sa lamay; hindi ito QR ng abuloy)</em></span></label>' +
       '<p class="err" id="cardErr"></p>' +
@@ -242,7 +302,12 @@
     var $ = function (id) { return dlg.querySelector('#' + id); };
     phHint(hintKey); alt();
     dlg.querySelectorAll('[data-theme]').forEach(function (b) {
-      b.onclick = function () { state.theme = b.dataset.theme; dlg.querySelectorAll('[data-theme]').forEach(function (o) { var on = o === b; o.classList.toggle('line', !on); o.setAttribute('aria-pressed', on ? 'true' : 'false'); }); draw(); };
+      b.onclick = function () {
+        state.theme = b.dataset.theme; dlg.querySelectorAll('[data-theme]').forEach(function (o) { var on = o === b; o.classList.toggle('line', !on); o.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+        $('cardShapes').style.display = state.theme === 'photo' ? 'none' : '';
+        if (state.photoSet && state.phAsp !== aspFor()) { dropSet(); phHint('design'); }
+        draw();
+      };
     });
     dlg.querySelectorAll('[data-shape]').forEach(function (b) {
       b.onclick = function () {
@@ -272,12 +337,13 @@
   var hintKey = '';
   var HINTS = {
     '': ['Piliin kung aling bahagi ang lalabas, igitna ang mukha, o palitan ang kulay at background. Sa card lang ito; hindi nito binabago ang larawan sa page.', 'Choose which part shows, center the face, or change the color and background. This is only for the card; it does not change the photo on the page.'],
+    design: ['Ibang disenyo na ito, kaya ayusin ulit ang larawan kung gusto ninyong piliin ang lalabas.', 'This is a different design, so arrange the photo again if you want to choose what shows.'],
     shape: ['Ibang hugis na ito, kaya ayusin ulit ang larawan kung gusto ninyong piliin ang lalabas.', 'This is a different shape, so arrange the photo again if you want to choose what shows.'],
     done: ['Naayos ang larawan para sa card. Sa card lang ito; hindi nito binabago ang larawan sa page.', 'The photo is arranged for the card. This is only for the card; it does not change the photo on the page.']
   };
   function phHint(k) { hintKey = HINTS[k] ? k : ''; if (dlg) dlg.querySelector('#cardPhHint').textContent = TT(HINTS[hintKey][0], HINTS[hintKey][1]); }
   function alt() { if (dlg) dlg.querySelector('#cardImg').alt = TT('Preview ng memorial card', 'Memorial card preview'); }
-  function aspFor() { return state.shape === 'oval' || state.shape === 'arch' ? 'tall' : 'sq'; }
+  function aspFor() { if (state.theme === 'photo') return 'wide'; return state.shape === 'oval' || state.shape === 'arch' ? 'tall' : 'sq'; }
   function dropSet() { if (state.photoSet) URL.revokeObjectURL(state.photoSet); state.photoSet = null; state.phState = null; state.phAsp = ''; }
   function fileName() { var d = getData(); return 'memorial-card-' + (shortUrl(d.url).split('/').pop() || 'akay') + '.jpg'; }
   function draw() {
