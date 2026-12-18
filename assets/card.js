@@ -101,13 +101,24 @@
     x.strokeStyle = col; x.lineWidth = 2; x.beginPath(); x.moveTo(cx - half, y); x.lineTo(cx - 16, y); x.moveTo(cx + 16, y); x.lineTo(cx + half, y); x.stroke();
     x.save(); x.translate(cx, y); x.rotate(Math.PI / 4); x.fillStyle = col; x.fillRect(-5, -5, 10, 10); x.restore();
   }
+  /* width of the photo for each shape, as a share of its height */
+  var SHAPES = { circle: 1, oval: .8, arch: .8, square: 1 };
+  function shapePath(x, k, cx, cy, w, h, g) {
+    var l = cx - w / 2 - g, r = cx + w / 2 + g, t = cy - h / 2 - g, b = cy + h / 2 + g;
+    x.beginPath();
+    if (k === 'oval') x.ellipse(cx, cy, w / 2 + g, h / 2 + g, 0, 0, Math.PI * 2);
+    else if (k === 'arch') { var rr = w / 2 + g; x.moveTo(l, b); x.lineTo(l, t + rr); x.arc(cx, t + rr, rr, Math.PI, 0); x.lineTo(r, b); }
+    else if (k === 'square') { var q = 22 + g * .6; x.moveTo(l + q, t); x.arcTo(r, t, r, b, q); x.arcTo(r, b, l, b, q); x.arcTo(l, b, l, t, q); x.arcTo(l, t, r, t, q); }
+    else x.arc(cx, cy, w / 2 + g, 0, Math.PI * 2);
+    x.closePath();
+  }
   function shortUrl(u) { return String(u || '').replace(/^https?:\/\//, '').replace(/\/$/, ''); }
 
   /* Draws the card. o: {name,nick,born,died,photo (image url or blob url),status,sched,addr,interred,url}; opt: {theme, qr} */
   D.memorialCard = function (o, opt) {
     opt = opt || {};
     var T = THEMES[opt.theme] || THEMES.dark;
-    return Promise.all([fonts(), loadImg(o.photo), opt.qr ? qrLib().catch(function () { return null; }) : null]).then(function (r) {
+    return Promise.all([fonts(), loadImg(opt.photoSet || o.photo), opt.qr ? qrLib().catch(function () { return null; }) : null]).then(function (r) {
       var photo = r[1], c = document.createElement('canvas'); c.width = W; c.height = H;
       var x = c.getContext('2d'), cx = W / 2, PAD = 96, maxW = W - PAD * 2;
       x.textAlign = 'center'; x.textBaseline = 'alphabetic';
@@ -127,18 +138,19 @@
         y += 112;
         if (ink) { x.fillStyle = T.gold; x.font = '600 25px ' + SANS; spaced(x, 'SA MAPAGMAHAL NA ALAALA', cx, y, 5); }
         y += 34;
-        /* portrait */
-        var pr = ph / 2, pcy = y + 20 + pr;
+        /* portrait: the shape the family chose (circle, oval, arch or square) */
+        var pr = ph / 2, pcy = y + 20 + pr, shape = SHAPES[opt.shape] ? opt.shape : 'circle', pw = ph * SHAPES[shape];
         if (ink) {
-          x.save(); x.beginPath(); x.arc(cx, pcy, pr, 0, Math.PI * 2); x.closePath();
+          x.save(); shapePath(x, shape, cx, pcy, pw, ph, 0);
           if (photo) {
-            x.clip(); var iw = photo.naturalWidth, ih = photo.naturalHeight, k = Math.max(ph / iw, ph / ih), dw = iw * k, dh = ih * k;
-            x.drawImage(photo, cx - dw / 2, pcy - pr - (dh - ph) * .3, dw, dh);
+            x.clip(); var iw = photo.naturalWidth, ih = photo.naturalHeight, k = Math.max(pw / iw, ph / ih), dw = iw * k, dh = ih * k;
+            /* a photo arranged for the card is already cut to this shape: center it; otherwise keep faces up a little */
+            x.drawImage(photo, cx - dw / 2, pcy - pr - (dh - ph) * (opt.photoSet ? .5 : .3), dw, dh);
           } else { x.fillStyle = T.ph; x.fill(); }
           x.restore();
-          if (!photo) flower(x, cx, pcy, pr * .62, T.gold, 3);
-          x.strokeStyle = T.gold; x.lineWidth = 5; x.beginPath(); x.arc(cx, pcy, pr + 10, 0, Math.PI * 2); x.stroke();
-          x.lineWidth = 1.5; x.beginPath(); x.arc(cx, pcy, pr + 20, 0, Math.PI * 2); x.stroke();
+          if (!photo) flower(x, cx, pcy, Math.min(pw, ph) / 2 * .62, T.gold, 3);
+          x.strokeStyle = T.gold; x.lineWidth = 5; shapePath(x, shape, cx, pcy, pw, ph, 10); x.stroke();
+          x.lineWidth = 1.5; shapePath(x, shape, cx, pcy, pw, ph, 20); x.stroke();
         }
         y = pcy + pr + 20 + 22;
         /* name, nickname, dates */
@@ -201,7 +213,7 @@
   };
 
   /* ---- the dialog the family uses: preview, choose look, download or share ---- */
-  var dlg = null, state = { theme: 'dark', qr: false }, getData = null, lastBlob = null, busy = 0;
+  var dlg = null, state = { theme: 'dark', qr: false, shape: 'circle', photoSet: null, phState: null, phSrc: null, phAsp: '' }, getData = null, lastBlob = null, busy = 0;
   function el(h) { var d = document.createElement('div'); d.innerHTML = h; return d.firstElementChild; }
   function build() {
     dlg = el('<dialog id="dlgCard" aria-labelledby="cardH"><div class="dlg">' +
@@ -209,6 +221,8 @@
       '<p class="muted" style="margin:0 0 10px">Larawang puwedeng i-post o ipadala. Walang abuloy o GCash/Maya QR dito. Ang link ang magdadala sa page, kung saan nandoon ang QR at lahat ng detalye.</p>' +
       '<div style="position:relative;background:var(--band);border-radius:12px;aspect-ratio:4/5;overflow:hidden;width:min(100%,calc(56vh * .8));margin:0 auto"><img id="cardImg" alt="Preview ng memorial card" style="display:block;width:100%;height:100%;object-fit:contain"><p id="cardWait" class="muted" style="position:absolute;inset:0;place-items:center;margin:0;background:var(--band)">Ginagawa ang card…</p></div>' +
       '<div class="row" style="margin-top:12px;gap:8px" role="group" aria-label="Kulay ng card"><span class="muted" style="margin-right:4px">Kulay:</span><button type="button" class="btn sm" data-theme="dark" aria-pressed="true">Madilim</button><button type="button" class="btn sm line" data-theme="light" aria-pressed="false">Maliwanag</button></div>' +
+      '<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap" role="group" aria-label="Hugis ng larawan"><span class="muted" style="margin-right:4px">Hugis ng larawan:</span><button type="button" class="btn sm" data-shape="circle" aria-pressed="true">Bilog</button><button type="button" class="btn sm line" data-shape="oval" aria-pressed="false">Oval</button><button type="button" class="btn sm line" data-shape="arch" aria-pressed="false">Arko</button><button type="button" class="btn sm line" data-shape="square" aria-pressed="false">Parisukat</button></div>' +
+      '<div id="cardPhBox" style="margin-top:10px"><button type="button" class="btn sm soft wide" id="cardPh">✋ Ayusin ang larawan sa card</button><p class="hint" id="cardPhHint">Piliin kung aling bahagi ang lalabas, igitna ang mukha, o palitan ang kulay at background. Sa card lang ito; hindi nito binabago ang larawan sa page.</p></div>' +
       '<label class="switch"><input type="checkbox" id="cardQr"><span>Isama ang QR na nagbubukas ng page <em style="font-style:normal;color:var(--soft)">(para sa printed na card sa lamay; hindi ito QR ng abuloy)</em></span></label>' +
       '<p class="err" id="cardErr"></p>' +
       '<div class="actions"><button type="button" class="btn gold" id="cardDl">⬇️ I-download</button><button type="button" class="btn" id="cardShare" hidden>Ibahagi ang card</button></div>' +
@@ -220,6 +234,21 @@
     dlg.querySelectorAll('[data-theme]').forEach(function (b) {
       b.onclick = function () { state.theme = b.dataset.theme; dlg.querySelectorAll('[data-theme]').forEach(function (o) { var on = o === b; o.classList.toggle('line', !on); o.setAttribute('aria-pressed', on ? 'true' : 'false'); }); draw(); };
     });
+    dlg.querySelectorAll('[data-shape]').forEach(function (b) {
+      b.onclick = function () {
+        state.shape = b.dataset.shape; dlg.querySelectorAll('[data-shape]').forEach(function (o) { var on = o === b; o.classList.toggle('line', !on); o.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+        if (state.photoSet && state.phAsp !== aspFor()) { dropSet(); $('cardPhHint').textContent = 'Ibang hugis na ito, kaya ayusin ulit ang larawan kung gusto ninyong piliin ang lalabas.'; }
+        draw();
+      };
+    });
+    $('cardPh').onclick = function () {
+      var d = getData(); if (!d.photo || !D.editPhoto) return;
+      var a = aspFor();
+      D.editPhoto(d.photo, { aspects: [a], aspect: a, frames: false, state: state.phAsp === a ? state.phState : null, title: '🖼️ Ayusin ang larawan sa card', lead: 'I-drag para piliin kung aling bahagi ang lalabas sa card. I-pinch o gamitin ang Zoom para lumapit.' }).then(function (r) {
+        if (!r) return; dropSet(); state.photoSet = URL.createObjectURL(r.blob); state.phState = r.state; state.phAsp = a;
+        $('cardPhHint').textContent = 'Naayos ang larawan para sa card. Sa card lang ito; hindi nito binabago ang larawan sa page.'; draw();
+      });
+    };
     $('cardQr').onchange = function () { state.qr = this.checked; draw(); };
     $('cardClose').onclick = function () { dlg.close(); };
     $('cardLink').onclick = function () { var d = getData(); D.copy(d.url, 'Na-copy ang link. I-paste sa caption.'); };
@@ -229,6 +258,8 @@
       navigator.share({ files: [f], title: (d.status === 'memorial' ? 'Sa alaala ni ' : 'Lamay ni ') + d.name, text: d.url }).catch(function () {});
     };
   }
+  function aspFor() { return state.shape === 'oval' || state.shape === 'arch' ? 'tall' : 'sq'; }
+  function dropSet() { if (state.photoSet) URL.revokeObjectURL(state.photoSet); state.photoSet = null; state.phState = null; state.phAsp = ''; }
   function fileName() { var d = getData(); return 'memorial-card-' + (shortUrl(d.url).split('/').pop() || 'akay') + '.jpg'; }
   function draw() {
     var my = ++busy, $ = function (id) { return dlg.querySelector('#' + id); };
@@ -245,5 +276,10 @@
     }).catch(function (e) { if (my !== busy) return; $('cardWait').style.display = 'none'; $('cardErr').textContent = (e && e.message) || 'Hindi magawa ang card.'; });
   }
   /* fn returns the card data each time, so edits on the page show up */
-  D.openCard = function (fn) { getData = fn; if (!dlg) build(); dlg.showModal(); draw(); };
+  D.openCard = function (fn) {
+    getData = fn; if (!dlg) build();
+    var d = fn(); if (d.photo !== state.phSrc) { state.phSrc = d.photo; dropSet(); }
+    dlg.querySelector('#cardPhBox').hidden = !d.photo || !D.editPhoto;
+    dlg.showModal(); draw();
+  };
 })();

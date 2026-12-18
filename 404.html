@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lamay · Akay</title>
+<title>Akay · Lamay</title>
 <meta name="robots" content="noindex,nofollow">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Dunong Damayan"><meta property="og:title" content="Lamay · Akay"><meta property="og:description" content="Schedule ng lamay, direksyon, pakikiramay at abuloy na diretso sa pamilya."><meta property="og:image" content="https://damayan.dunong.org/assets/og.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml"><meta name="theme-color" content="#e3c786">
@@ -37,7 +37,7 @@ main{padding-top:20px;padding-bottom:40px}
 dialog label.f>span{font-size:15px}
 </style>
 </head>
-<body>
+<body class="mid">
 <header class="top"><div class="top-in"><a class="brand" href="/akay/"><img src="/assets/icon.svg" alt="">Akay <small>Burol &amp; Abuloy page</small></a><a class="made" href="https://dunong.org" target="_blank" rel="noopener">Made by Dunong</a></div></header>
 <div id="app"><div class="loading">Binubuksan ang page…</div></div>
 
@@ -77,9 +77,9 @@ dialog label.f>span{font-size:15px}
   function h(k,v,extra){return '<h2 class="sh">'+(k||'')+v+(extra||'')+'</h2>'}
 
   function render(){
-    if(P.hidden){app.innerHTML='<main class="wrap"><div class="call info" style="margin-top:30px"><span class="i">💐</span><div><b>Nakatago ang page na ito.</b><p>Itinago ng pamilya o pansamantalang sinusuri. Kung kayo ang pamilya, buksan ang admin link ninyo.</p></div></div></main>';document.title='Nakatago · Akay';return}
+    if(P.hidden){app.innerHTML='<main class="wrap"><div class="call info" style="margin-top:30px"><span class="i">💐</span><div><b>Nakatago ang page na ito.</b><p>Itinago ng pamilya o pansamantalang sinusuri. Kung kayo ang pamilya, buksan ang admin link ninyo.</p></div></div></main>';document.title='Akay · Nakatago';return}
     var mem=P.status==='memorial',name=P.name,age=D.years(P.born,P.died);
-    document.title=(mem?'Sa alaala ni ':'Lamay ni ')+name+' · Akay';
+    document.title='Akay · '+(mem?'Sa alaala ni ':'Lamay ni ')+name;
     var s='';
     s+='<header class="head"><div class="in"><div class="portrait">'+(P.photo?'<img src="'+D.img(P.photo)+'" alt="">':'<div class="ph"><img src=\"/assets/icon.svg\" alt=\"\" style=\"width:64px;height:64px;border-radius:14px\"></div>')+'<div><div class="chip">'+(mem?'Sa alaala':'Lamay')+'</div><h1>'+esc(name)+'</h1>'+(P.nick?'<div class="muted" style="color:inherit;opacity:.8">"'+esc(P.nick)+'"</div>':'')+'<p class="dates">'+(P.born?D.fmtDate(P.born)+' – ':'')+D.fmtDate(P.died)+(age!==''?' · '+age+' taon':'')+'</p></div></div>';
     s+='<div class="by"><span>Ginawa ang page na ito ni <b>'+esc(P.creator_name)+'</b>'+(P.creator_rel?' ('+esc(P.creator_rel)+')':'')+'</span>'+(P.verified_by?'<span class="chip v">✓ Verified ng '+esc(P.verified_by)+'</span>':'')+'</div></div></header>';

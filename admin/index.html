@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Admin ng pamilya · Akay</title>
+<title>Akay · Admin ng pamilya</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="/assets/icon.svg" type="image/svg+xml"><meta name="theme-color" content="#e3c786">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,7 +48,7 @@ main{padding-top:20px;padding-bottom:60px}
 <footer class="foot"><div class="in"><a href="/akay/">Akay</a><a href="/">Damayan</a><a href="/pangako/">Pangako (privacy)</a><a href="/guides/">Mga gabay</a><span>Made by <a href="https://dunong.org" target="_blank" rel="noopener">Dunong</a></span></div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="/assets/config.js"></script><script src="/assets/damayan.js"></script><script src="/assets/card.js"></script><script src="/assets/word.js?v=20261218w"></script>
+<script src="/assets/config.js"></script><script src="/assets/damayan.js"></script><script src="/assets/card.js?v=20261218p"></script><script src="/assets/photo.js?v=20261218p"></script><script src="/assets/word.js?v=20261218w"></script>
 <script>
 (function(){
   var D=window.Dm,esc=D.esc,$=function(id){return document.getElementById(id)},app=$('app');
@@ -118,7 +118,7 @@ main{padding-top:20px;padding-bottom:60px}
     /* details */
     s+=sec('details','✏️ Detalye ng page');
     s+='<div class="card"><div id="wordBox"></div><div class="actions" style="margin:4px 0 14px"><button type="button" class="btn sm line" id="btnWordOut">⬇️ I-download ang page bilang Word file</button></div>';
-    s+='<div class="pic">'+(P.photo?'<img src="'+D.img(P.photo)+'" alt="" id="phImg">':'<div class="ph" style="width:84px;height:84px;border-radius:12px;background:var(--band);display:grid;place-items:center;font-size:34px"><img src=\"/assets/icon.svg\" alt=\"\" style=\"width:48px;height:48px;border-radius:10px\"></div>')+'<div><label class="btn sm soft">'+(P.photo?'Palitan ang larawan':'Maglagay ng larawan')+'<input type="file" id="phFile" accept="image/*"></label> '+(P.photo?'<button class="btn sm line" id="phDel">Alisin</button>':'')+'<p class="hint" id="phHint"></p></div></div>';
+    s+='<div class="pic">'+(P.photo?'<img src="'+D.img(P.photo)+'" alt="" id="phImg">':'<div class="ph" style="width:84px;height:84px;border-radius:12px;background:var(--band);display:grid;place-items:center;font-size:34px"><img src=\"/assets/icon.svg\" alt=\"\" style=\"width:48px;height:48px;border-radius:10px\"></div>')+'<div><label class="btn sm soft">'+(P.photo?'Palitan ang larawan':'Maglagay ng larawan')+'<input type="file" id="phFile" accept="image/*"></label> '+(P.photo&&D.editPhoto?'<button class="btn sm soft" id="phEdit">✏️ Ayusin ang larawan</button> ':'')+(P.photo?'<button class="btn sm line" id="phDel">Alisin</button>':'')+'<p class="hint" id="phHint">'+(D.editPhoto?'Puwedeng piliin ang lalabas, igitna ang mukha, at lagyan ng tahimik na kulay o frame.':'')+'</p></div></div>';
     s+='<div class="two"><label class="f"><span>Buong pangalan</span><input class="in" id="fName" value="'+esc(P.name)+'" maxlength="120"></label><label class="f"><span>Palayaw</span><input class="in" id="fNick" value="'+esc(P.nick||'')+'" maxlength="60"></label></div>';
     s+='<div class="two"><label class="f"><span>Kapanganakan</span><input class="in" id="fBorn" type="date" value="'+esc(P.born||'')+'"></label><label class="f"><span>Pagpanaw</span><input class="in" id="fDied" type="date" value="'+esc(P.died)+'"></label></div>';
     s+='<label class="f"><span>Mensahe o obituary</span><textarea class="in" id="fObit" maxlength="2000">'+esc(P.obit||'')+'</textarea></label>';
@@ -156,7 +156,10 @@ main{padding-top:20px;padding-bottom:60px}
     $('btnCsv').onclick=function(e){e.preventDefault();fetch(D.api+'/api/a/'+A.id+'/thankyou.csv',{headers:{'Authorization':'Bearer '+auth.token,'X-Pin':auth.pin}}).then(function(r){return r.blob()}).then(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='pasasalamat-'+A.id+'.csv';a.click()}).catch(err)};
     document.querySelectorAll('[data-msg]').forEach(function(b){b.onclick=function(){D.call('/api/a/'+A.id+'/messages/'+b.dataset.msg,{body:{hidden:+b.dataset.hide},auth:auth}).then(load).catch(err)}});
     /* images */
-    $('phFile').onchange=function(){var f=this.files[0];if(!f)return;$('phHint').textContent='Ipinapadala…';D.resize(f,1200,.86).then(function(b){return D.photoFp(b).then(function(fp){return D.call('/api/a/'+A.id+'/img/photo?fp='+encodeURIComponent(fp),{method:'PUT',body:b,auth:auth})})}).then(function(r){if(r&&r.hold)D.toast(D.holdText(r.hold),6000);load()}).catch(err)};
+    /* photo: arrange it on the device first; the original stays here (this visit) so it can be arranged again */
+    function upPhoto(b,fpOf){$('phHint').textContent='Ipinapadala…';return D.photoFp(fpOf||b).then(function(fp){return D.call('/api/a/'+A.id+'/img/photo?fp='+encodeURIComponent(fp),{method:'PUT',body:b,auth:auth})}).then(function(r){if(r&&r.hold)D.toast(D.holdText(r.hold),6000);load()})}
+    $('phFile').onchange=function(){var f=this.files[0];if(!f)return;$('phHint').textContent='Binabasa…';D.resize(f,1200,.86).then(function(plain){S.phOrig=f;S.phPlain=plain;S.phEd=null;if(!D.editPhoto)return upPhoto(plain);return D.editPhoto(f,{frames:true}).then(function(r){if(r)S.phEd=r.state;return upPhoto(r?r.blob:plain,plain)})}).catch(err)};
+    if($('phEdit'))$('phEdit').onclick=function(){var src=S.phOrig||D.img(P.photo);D.editPhoto(src,{frames:true,state:S.phOrig?S.phEd:null,lead:S.phOrig?'':'Ito ang naka-save na larawan. Kung may frame o kulay na ito, mas mabuting pumili ulit ng orihinal na larawan sa “Palitan ang larawan”.'}).then(function(r){if(!r)return;if(S.phOrig)S.phEd=r.state;return upPhoto(r.blob,S.phOrig?S.phPlain:null)}).catch(err)};
     if($('phDel'))$('phDel').onclick=function(){if(confirm('Alisin ang larawan?'))D.call('/api/a/'+A.id+'/img/photo',{method:'DELETE',auth:auth}).then(load).catch(err)};
     $('qrFile').onchange=function(){var f=this.files[0];if(!f)return;$('qrHint').textContent='Binabasa ang QR…';var blob,qfp='';D.resize(f,1000,.92).then(function(b){blob=b;return D.readQR(b)}).then(function(r){return (r?D.qrFp(r.payload):Promise.resolve('')).then(function(fp){qfp=fp;return r})}).then(function(r){var nm=r&&r.info&&r.info.name||'';if(r&&r.info){if(nm&&!$('fAcct').value)$('fAcct').value=nm;if(!$('fWallet').value&&(r.info.wallet==='gcash'||r.info.wallet==='maya'))$('fWallet').value=r.info.wallet}else if(!confirm('Hindi mabasa ang QR sa larawang ito. Kung itutuloy, naka-hold ang QR hanggang ma-check ng moderator. Ituloy?'))return;return D.call('/api/a/'+A.id+'/img/qr?name='+encodeURIComponent(nm)+'&fp='+encodeURIComponent(qfp),{method:'PUT',body:blob,auth:auth}).then(function(up){if(up&&up.hold)D.toast(D.holdText(up.hold),6000);return D.call('/api/a/'+A.id,{method:'PUT',body:{qr_wallet:$('fWallet').value,qr_acct:$('fAcct').value.trim()},auth:auth})}).then(load)}).catch(err)};
     if($('qrDel'))$('qrDel').onclick=function(){if(confirm('Alisin ang QR?'))D.call('/api/a/'+A.id+'/img/qr',{method:'DELETE',auth:auth}).then(load).catch(err)};
@@ -178,7 +181,7 @@ main{padding-top:20px;padding-bottom:60px}
         if(x.sched){$('srows').innerHTML=x.sched.map(schedRow).join('');bindRm()}
         if(!x.photo)return;
         $('phHint').textContent='Ipinapadala ang larawan mula sa Word file…';
-        return D.resize(x.photo,1200,.86).then(function(b){return D.photoFp(b).then(function(fp){return D.call('/api/a/'+A.id+'/img/photo?fp='+encodeURIComponent(fp),{method:'PUT',body:b,auth:auth})}).then(function(r){if(r&&r.hold)D.toast(D.holdText(r.hold),6000);var im=$('phImg');if(im)im.src=URL.createObjectURL(b);$('phHint').textContent='Na-save ang larawan mula sa Word file.'})}).catch(function(e){$('phHint').textContent='Hindi naipadala ang larawan: '+e.message});
+        return D.resize(x.photo,1200,.86).then(function(b){S.phOrig=x.photo;S.phPlain=b;S.phEd=null;return D.photoFp(b).then(function(fp){return D.call('/api/a/'+A.id+'/img/photo?fp='+encodeURIComponent(fp),{method:'PUT',body:b,auth:auth})}).then(function(r){if(r&&r.hold)D.toast(D.holdText(r.hold),6000);var im=$('phImg');if(im)im.src=URL.createObjectURL(b);$('phHint').textContent='Na-save ang larawan mula sa Word file.'})}).catch(function(e){$('phHint').textContent='Hindi naipadala ang larawan: '+e.message});
       }});
     $('btnWordOut').onclick=function(){var o={name:P.name,nick:P.nick,born:P.born,died:P.died,obit:P.obit,addr:P.addr,addrNote:P.addr_note,cName:P.contact_name,cRel:P.contact_rel,cPhone:P.contact_phone,cFb:P.contact_fb,crName:P.creator_name,crRel:P.creator_rel,qrWallet:P.qr_wallet,qrAcct:P.qr_acct||P.qr_name,sched:P.sched||[],url:P.url},f=D.word.fromSched(P.sched,P.interred);Object.keys(f).forEach(function(k){o[k]=f[k]});D.word.download(o,D.word.fileName(P.name)).catch(err)};
     /* schedule */
