@@ -50,7 +50,7 @@ main{padding-top:22px;padding-bottom:60px}
     <label class="f"><span data-en="Nickname &lt;em&gt;(optional)&lt;/em&gt;">Palayaw <em>(optional)</em></span><input class="in" id="nick" placeholder="Hal. Tatay Juan, Lolo Juaning" data-en-ph="e.g. Tatay Juan, Lolo Juaning" maxlength="60"></label>
     <div class="f"><span style="display:block;font-weight:600;font-size:15px;margin-bottom:5px" data-en="Photo &lt;em style=&quot;font-style:normal;font-weight:400;color:var(--soft)&quot;&gt;(optional, but better)&lt;/em&gt;">Larawan <em style="font-style:normal;font-weight:400;color:var(--soft)">(optional, pero mas mabuti)</em></span>
       <div class="pic"><div class="ph" id="picPh"><img src="/assets/icon.svg" alt="" style="width:56px;height:56px;border-radius:12px"></div><img id="picImg" alt="" hidden><label class="btn sm soft"><span data-en="Choose a photo">Pumili ng larawan</span><input type="file" id="picFile" accept="image/*"></label><button type="button" class="btn sm soft" id="picEdit" hidden><span data-en="✏️ Adjust the photo">✏️ Ayusin ang larawan</span></button><button type="button" class="btn sm line" id="picClear" hidden><span data-en="Remove">Alisin</span></button></div>
-      <p class="hint" id="picHint">Kahit screenshot o kuha sa phone. Pagkapili, puwede ninyong piliin ang lalabas, igitna ang mukha, at lagyan ng tahimik na kulay o frame.</p></div>
+      <p class="hint" id="picHint">Kahit screenshot o kuha sa phone. Pagkapili, puwede ninyong piliin ang lalabas, igitna ang mukha, alisin o palabuin ang background, linawin ang lumang larawan, at lagyan ng frame.</p></div>
     <div class="two">
       <label class="f"><span data-en="Date of birth &lt;em&gt;(optional)&lt;/em&gt;">Petsa ng kapanganakan <em>(optional)</em></span><input class="in" id="born" type="date" max="2100-12-31"></label>
       <label class="f"><span data-en="Date of death">Petsa ng pagpanaw</span><input class="in" id="died" type="date"></label>
@@ -173,7 +173,7 @@ main{padding-top:22px;padding-bottom:60px}
 </main>
 <footer class="foot"><div class="in"><a href="/akay/">Akay</a><a href="/">Damayan</a><a href="/pangako/" data-en="Our promise (privacy)">Pangako (privacy)</a><a data-ab="tl" href="/guides/">Mga gabay</a><a data-ab="en" href="/guides/en/">Guides</a><span>Made by <a href="https://dunong.org" target="_blank" rel="noopener">Dunong</a></span></div></footer>
 
-<script src="/assets/config.js"></script><script src="/assets/damayan.js?v=20261218L"></script><script src="/assets/card.js?v=20261218T"></script><script src="/assets/photo.js?v=20261218T"></script><script src="/assets/word.js?v=20261218L"></script>
+<script src="/assets/config.js"></script><script src="/assets/damayan.js?v=20261218L"></script><script src="/assets/card.js?v=20261218T"></script><script src="/assets/photo.js?v=20261219a"></script><script src="/assets/word.js?v=20261218L"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 (function(){
@@ -193,7 +193,7 @@ main{padding-top:22px;padding-bottom:60px}
   if(!$('died').value)$('died').value=D.today();
   if(!$('first').value)$('first').value=D.today();
   document.addEventListener('input',saveDraft);
-  say('picHint',T('Kahit screenshot o kuha sa phone. Pagkapili, puwede ninyong piliin ang lalabas, igitna ang mukha, at lagyan ng tahimik na kulay o frame.','A screenshot or a phone photo is fine. After choosing, you can pick what shows, center the face, and add a quiet color or frame.'));
+  say('picHint',T('Kahit screenshot o kuha sa phone. Pagkapili, puwede ninyong piliin ang lalabas, igitna ang mukha, alisin o palabuin ang background, linawin ang lumang larawan, at lagyan ng frame.','A screenshot or a phone photo is fine. After choosing, you can pick what shows, center the face, remove or blur the background, clarify an old photo, and add a frame.'));
   say('locHint',T('Hindi pa nakalagay ang pin. Okay lang kung wala; makikita pa rin ang address.',"The pin isn't placed yet. That's okay; the address will still show."));
   say('qrHint',T('Sa GCash: Profile › QR Code › Save. Sa Maya: Profile › My QR › Save. Pagkatapos i-upload ang na-save na larawan.','In GCash: Profile › QR Code › Save. In Maya: Profile › My QR › Save. Then upload the saved picture.'));
   say('doneLead',T('Nagpapadala pa ng larawan…','Still sending the photo…'));
