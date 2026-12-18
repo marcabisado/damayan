@@ -4,9 +4,11 @@
 (function () {
   var D = window.Dm;
   if (!D) return;
+  /* words in the family's chosen language (Tagalog if the language helper is missing) */
+  var TT = function (tl, en) { return D.t ? D.t(tl, en) : tl; };
   var W = 1080, H = 1350;
-  var DAYS = ['Linggo', 'Lunes', 'Martes', 'Miyerkules', 'Huwebes', 'Biyernes', 'Sabado'];
-  var MON = ['Enero', 'Pebrero', 'Marso', 'Abril', 'Mayo', 'Hunyo', 'Hulyo', 'Agosto', 'Setyembre', 'Oktubre', 'Nobyembre', 'Disyembre'];
+  var MON_TL = ['Enero', 'Pebrero', 'Marso', 'Abril', 'Mayo', 'Hunyo', 'Hulyo', 'Agosto', 'Setyembre', 'Oktubre', 'Nobyembre', 'Disyembre'];
+  var MON_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var THEMES = {
     dark: { bg1: '#221f19', bg2: '#141210', ink: '#f4eddc', soft: '#cbbfa5', gold: '#cdae62', line: 'rgba(205,174,98,.55)', ph: '#2d2920' },
     light: { bg1: '#fdfaf3', bg2: '#f2ead8', ink: '#2b2414', soft: '#6a5f4b', gold: '#94742b', line: 'rgba(148,116,43,.5)', ph: '#efe5cc' }
@@ -15,8 +17,9 @@
   var SANS = 'Outfit, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
   function p(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? { y: +m[1], m: +m[2] - 1, d: +m[3], w: new Date(+m[1], +m[2] - 1, +m[3]).getDay() } : null; }
-  function longDate(iso, withDay) { var a = p(iso); return a ? (withDay ? DAYS[a.w] + ', ' : '') + MON[a.m] + ' ' + a.d + ', ' + a.y : ''; }
+  function longDate(iso, withDay) { return p(iso) ? D.fmtDate(iso, withDay) : ''; }
   function range(a, b) {
+    var MON = D.lang === 'en' ? MON_EN : MON_TL;
     var x = p(a), y = p(b); if (!x) return ''; if (!y || a === b) return longDate(a, true);
     if (x.y === y.y && x.m === y.m) return MON[x.m] + ' ' + x.d + '–' + y.d + ', ' + x.y;
     if (x.y === y.y) return MON[x.m] + ' ' + x.d + ' – ' + MON[y.m] + ' ' + y.d + ', ' + x.y;
@@ -29,8 +32,8 @@
     if (o.status === 'memorial') {
       var it = sched.filter(function (r) { return r.kind === 'interment'; })[0];
       var day = (it && it.date) || o.interred;
-      if (day) out.push({ k: 'Inihatid sa huling hantungan', v: [longDate(day, true)].concat(it && it.place ? [it.place] : []) });
-      out.push({ k: '', v: ['Maraming salamat sa inyong pakikiramay at panalangin.'] });
+      if (day) out.push({ k: TT('Inihatid sa huling hantungan', 'Laid to rest'), v: [longDate(day, true)].concat(it && it.place ? [it.place] : []) });
+      out.push({ k: '', v: [TT('Maraming salamat sa inyong pakikiramay at panalangin.', 'Thank you so much for your condolences and prayers.')] });
       return out;
     }
     var wake = sched.filter(function (r) { return r.kind === 'lamay' || r.kind === 'last'; });
@@ -39,15 +42,18 @@
       var times = wake.map(function (r) { return r.time || ''; }).filter(function (t, i, a) { return a.indexOf(t) === i; });
       var t = times.length === 1 && times[0] ? D.fmtTime(times[0]) : '';
       var v = [];
-      if (wake.length === 1 && !inter) v.push('Mula ' + longDate(wake[0].date, true) + (t ? ', ' + t : ''));
-      else v.push(range(wake[0].date, wake[wake.length - 1].date) + (t ? (wake.length > 1 ? ' · gabi-gabi, ' : ' · ') + t : ''));
+      if (wake.length === 1 && !inter) v.push(TT('Mula ', 'From ') + longDate(wake[0].date, true) + (t ? ', ' + t : ''));
+      else v.push(range(wake[0].date, wake[wake.length - 1].date) + (t ? (wake.length > 1 ? TT(' · gabi-gabi, ', ' · nightly, ') : ' · ') + t : ''));
       if (o.addr) v.push(o.addr);
-      out.push({ k: 'Lamay', v: v });
-    } else if (o.addr) out.push({ k: 'Lamay', v: [o.addr] });
+      out.push({ k: TT('Lamay', 'Wake'), v: v });
+    } else if (o.addr) out.push({ k: TT('Lamay', 'Wake'), v: [o.addr] });
     sched.filter(function (r) { return r.kind === 'prayer'; }).slice(0, 1).forEach(function (r) {
-      out.push({ k: 'Misa / Service', v: [String(r.title || '').replace(/^Service\/Mass( bago ang libing)?:\s*/i, '') + (r.time ? ' · ' + D.fmtTime(r.time) : '')].filter(Boolean) });
+      /* "Service/Mass bago ang libing: 8 AM, St. John Parish" shows only what the family typed; a title Akay wrote is shown in the chosen language */
+      var tt = String(r.title || ''), rest = tt.replace(/^Service\/Mass( bago ang libing| before the burial)?:\s*/i, '');
+      if (rest === tt && D.schedTitle) rest = D.schedTitle(tt);
+      out.push({ k: TT('Misa / Service', 'Mass / Service'), v: [rest + (r.time ? ' · ' + D.fmtTime(r.time) : '')].filter(Boolean) });
     });
-    if (inter) out.push({ k: 'Libing', v: [longDate(inter.date, true) + (inter.time ? ' · ' + D.fmtTime(inter.time) : '')].concat(inter.place ? [inter.place] : []) });
+    if (inter) out.push({ k: TT('Libing', 'Burial'), v: [longDate(inter.date, true) + (inter.time ? ' · ' + D.fmtTime(inter.time) : '')].concat(inter.place ? [inter.place] : []) });
     return out;
   };
 
@@ -76,7 +82,7 @@
   function qrLib() {
     if (window.qrcode) return Promise.resolve();
     if (qrP) return qrP;
-    qrP = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = '/assets/qrcode.min.js'; s.onload = res; s.onerror = function () { qrP = null; rej(new Error('Hindi ma-load ang QR.')); }; document.head.appendChild(s); });
+    qrP = new Promise(function (res, rej) { var s = document.createElement('script'); s.src = '/assets/qrcode.min.js'; s.onload = res; s.onerror = function () { qrP = null; rej(new Error(TT('Hindi ma-load ang QR.', "Can't load the QR."))); }; document.head.appendChild(s); });
     return qrP;
   }
 
@@ -136,7 +142,7 @@
         var y = 92, nameMax = nameLinesMax;
         if (ink) flower(x, cx, y + 36, 38, T.gold, 2.2);
         y += 112;
-        if (ink) { x.fillStyle = T.gold; x.font = '600 25px ' + SANS; spaced(x, 'SA MAPAGMAHAL NA ALAALA', cx, y, 5); }
+        if (ink) { x.fillStyle = T.gold; x.font = '600 25px ' + SANS; spaced(x, TT('SA MAPAGMAHAL NA ALAALA', 'IN LOVING MEMORY'), cx, y, 5); }
         y += 34;
         /* portrait: the shape the family chose (circle, oval, arch or square) */
         var pr = ph / 2, pcy = y + 20 + pr, shape = SHAPES[opt.shape] ? opt.shape : 'circle', pw = ph * SHAPES[shape];
@@ -189,14 +195,14 @@
 
       /* footer: the page link (and, if chosen, a QR that opens the page) */
       x.strokeStyle = T.line; x.lineWidth = 1.2; x.beginPath(); x.moveTo(PAD + 40, fy); x.lineTo(W - PAD - 40, fy); x.stroke();
-      var lead = mem ? 'Mga alaala at mensahe sa page:' : 'Detalye ng lamay at paano makikiramay:';
+      var lead = mem ? TT('Mga alaala at mensahe sa page:', 'Memories and messages on the page:') : TT('Detalye ng lamay at paano makikiramay:', 'Wake details and how to send condolences:');
       var link = shortUrl(o.url), creditX = cx;
       if (opt.qr && window.qrcode) {
         var q = window.qrcode(0, 'M'); q.addData(o.url); q.make();
         var n = q.getModuleCount(), box = 184, cell = Math.floor((box - 24) / n), qs = cell * n, qx = W - PAD - box, qy = fy + 28, off = (box - qs) / 2;
         x.fillStyle = '#ffffff'; x.fillRect(qx, qy, box, box); x.fillStyle = '#1b1915';
         for (var i = 0; i < n; i++) for (var j = 0; j < n; j++) if (q.isDark(i, j)) x.fillRect(qx + off + j * cell, qy + off + i * cell, cell, cell);
-        x.fillStyle = T.soft; x.font = '400 19px ' + SANS; x.fillText('I-scan para buksan ang page', qx + box / 2, qy + box + 28);
+        x.fillStyle = T.soft; x.font = '400 19px ' + SANS; x.fillText(TT('I-scan para buksan ang page', 'Scan to open the page'), qx + box / 2, qy + box + 28);
         var tw = maxW - box - 40, tx = PAD + tw / 2; creditX = tx;
         x.fillStyle = T.soft; x.font = '400 27px ' + SANS;
         var ll = wrap(x, lead, tw, 2); ll.forEach(function (l, k) { x.fillText(l, tx, fy + 92 + k * 36); });
@@ -215,49 +221,62 @@
   /* ---- the dialog the family uses: preview, choose look, download or share ---- */
   var dlg = null, state = { theme: 'dark', qr: false, shape: 'circle', photoSet: null, phState: null, phSrc: null, phAsp: '' }, getData = null, lastBlob = null, busy = 0;
   function el(h) { var d = document.createElement('div'); d.innerHTML = h; return d.firstElementChild; }
+  /* English for static text goes on the element (data-en), so D.applyLang switches it with the page */
+  function E(en) { return ' data-en="' + D.esc(en) + '"'; }
   function build() {
     dlg = el('<dialog id="dlgCard" aria-labelledby="cardH"><div class="dlg">' +
       '<h3 id="cardH">🕯️ Memorial card</h3>' +
-      '<p class="muted" style="margin:0 0 10px">Larawang puwedeng i-post o ipadala. Walang abuloy o GCash/Maya QR dito. Ang link ang magdadala sa page, kung saan nandoon ang QR at lahat ng detalye.</p>' +
-      '<div style="position:relative;background:var(--band);border-radius:12px;aspect-ratio:4/5;overflow:hidden;width:min(100%,calc(56vh * .8));margin:0 auto"><img id="cardImg" alt="Preview ng memorial card" style="display:block;width:100%;height:100%;object-fit:contain"><p id="cardWait" class="muted" style="position:absolute;inset:0;place-items:center;margin:0;background:var(--band)">Ginagawa ang card…</p></div>' +
-      '<div class="row" style="margin-top:12px;gap:8px" role="group" aria-label="Kulay ng card"><span class="muted" style="margin-right:4px">Kulay:</span><button type="button" class="btn sm" data-theme="dark" aria-pressed="true">Madilim</button><button type="button" class="btn sm line" data-theme="light" aria-pressed="false">Maliwanag</button></div>' +
-      '<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap" role="group" aria-label="Hugis ng larawan"><span class="muted" style="margin-right:4px">Hugis ng larawan:</span><button type="button" class="btn sm" data-shape="circle" aria-pressed="true">Bilog</button><button type="button" class="btn sm line" data-shape="oval" aria-pressed="false">Oval</button><button type="button" class="btn sm line" data-shape="arch" aria-pressed="false">Arko</button><button type="button" class="btn sm line" data-shape="square" aria-pressed="false">Parisukat</button></div>' +
-      '<div id="cardPhBox" style="margin-top:10px"><button type="button" class="btn sm soft wide" id="cardPh">✋ Ayusin ang larawan sa card</button><p class="hint" id="cardPhHint">Piliin kung aling bahagi ang lalabas, igitna ang mukha, o palitan ang kulay at background. Sa card lang ito; hindi nito binabago ang larawan sa page.</p></div>' +
-      '<label class="switch"><input type="checkbox" id="cardQr"><span>Isama ang QR na nagbubukas ng page <em style="font-style:normal;color:var(--soft)">(para sa printed na card sa lamay; hindi ito QR ng abuloy)</em></span></label>' +
+      '<p class="muted" style="margin:0 0 10px"' + E('A picture you can post or send. It has no abuloy and no GCash/Maya QR. The link takes people to the page, where the QR and all the details are.') + '>Larawang puwedeng i-post o ipadala. Walang abuloy o GCash/Maya QR dito. Ang link ang magdadala sa page, kung saan nandoon ang QR at lahat ng detalye.</p>' +
+      '<div style="position:relative;background:var(--band);border-radius:12px;aspect-ratio:4/5;overflow:hidden;width:min(100%,calc(56vh * .8));margin:0 auto"><img id="cardImg" alt="Preview ng memorial card" style="display:block;width:100%;height:100%;object-fit:contain"><p id="cardWait" class="muted" style="position:absolute;inset:0;place-items:center;margin:0;background:var(--band)"' + E('Making the card…') + '>Ginagawa ang card…</p></div>' +
+      '<div class="row" style="margin-top:12px;gap:8px" role="group" aria-label="Kulay ng card" data-en-al="Card color"><span class="muted" style="margin-right:4px"' + E('Color:') + '>Kulay:</span><button type="button" class="btn sm" data-theme="dark" aria-pressed="true"' + E('Dark') + '>Madilim</button><button type="button" class="btn sm line" data-theme="light" aria-pressed="false"' + E('Light') + '>Maliwanag</button></div>' +
+      '<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap" role="group" aria-label="Hugis ng larawan" data-en-al="Photo shape"><span class="muted" style="margin-right:4px"' + E('Photo shape:') + '>Hugis ng larawan:</span><button type="button" class="btn sm" data-shape="circle" aria-pressed="true"' + E('Circle') + '>Bilog</button><button type="button" class="btn sm line" data-shape="oval" aria-pressed="false">Oval</button><button type="button" class="btn sm line" data-shape="arch" aria-pressed="false"' + E('Arch') + '>Arko</button><button type="button" class="btn sm line" data-shape="square" aria-pressed="false"' + E('Square') + '>Parisukat</button></div>' +
+      '<div id="cardPhBox" style="margin-top:10px"><button type="button" class="btn sm soft wide" id="cardPh"' + E('✋ Arrange the photo on the card') + '>✋ Ayusin ang larawan sa card</button><p class="hint" id="cardPhHint"></p></div>' +
+      '<label class="switch"><input type="checkbox" id="cardQr"><span' + E('Include a QR that opens the page <em style="font-style:normal;color:var(--soft)">(for a printed card at the wake; this is not the abuloy QR)</em>') + '>Isama ang QR na nagbubukas ng page <em style="font-style:normal;color:var(--soft)">(para sa printed na card sa lamay; hindi ito QR ng abuloy)</em></span></label>' +
       '<p class="err" id="cardErr"></p>' +
-      '<div class="actions"><button type="button" class="btn gold" id="cardDl">⬇️ I-download</button><button type="button" class="btn" id="cardShare" hidden>Ibahagi ang card</button></div>' +
-      '<div class="actions" style="margin-top:10px"><button type="button" class="btn line sm" id="cardLink">📋 Copy ang link para sa caption</button><button type="button" class="btn line sm" id="cardClose">Isara</button></div>' +
-      '<p class="hint">Kapag ipinost ang card, ilagay din ang link sa caption para ma-tap agad ng iba.</p>' +
+      '<div class="actions"><button type="button" class="btn gold" id="cardDl"' + E('⬇️ Download') + '>⬇️ I-download</button><button type="button" class="btn" id="cardShare" hidden' + E('Share the card') + '>Ibahagi ang card</button></div>' +
+      '<div class="actions" style="margin-top:10px"><button type="button" class="btn line sm" id="cardLink"' + E('📋 Copy the link for the caption') + '>📋 Copy ang link para sa caption</button><button type="button" class="btn line sm" id="cardClose"' + E('Close') + '>Isara</button></div>' +
+      '<p class="hint"' + E('When you post the card, put the link in the caption too so others can tap it right away.') + '>Kapag ipinost ang card, ilagay din ang link sa caption para ma-tap agad ng iba.</p>' +
       '</div></dialog>');
     document.body.appendChild(dlg);
+    if (D.applyLang) D.applyLang(dlg);
     var $ = function (id) { return dlg.querySelector('#' + id); };
+    phHint(hintKey); alt();
     dlg.querySelectorAll('[data-theme]').forEach(function (b) {
       b.onclick = function () { state.theme = b.dataset.theme; dlg.querySelectorAll('[data-theme]').forEach(function (o) { var on = o === b; o.classList.toggle('line', !on); o.setAttribute('aria-pressed', on ? 'true' : 'false'); }); draw(); };
     });
     dlg.querySelectorAll('[data-shape]').forEach(function (b) {
       b.onclick = function () {
         state.shape = b.dataset.shape; dlg.querySelectorAll('[data-shape]').forEach(function (o) { var on = o === b; o.classList.toggle('line', !on); o.setAttribute('aria-pressed', on ? 'true' : 'false'); });
-        if (state.photoSet && state.phAsp !== aspFor()) { dropSet(); $('cardPhHint').textContent = 'Ibang hugis na ito, kaya ayusin ulit ang larawan kung gusto ninyong piliin ang lalabas.'; }
+        if (state.photoSet && state.phAsp !== aspFor()) { dropSet(); phHint('shape'); }
         draw();
       };
     });
     $('cardPh').onclick = function () {
       var d = getData(); if (!d.photo || !D.editPhoto) return;
       var a = aspFor();
-      D.editPhoto(d.photo, { aspects: [a], aspect: a, frames: false, state: state.phAsp === a ? state.phState : null, title: '🖼️ Ayusin ang larawan sa card', lead: 'I-drag para piliin kung aling bahagi ang lalabas sa card. I-pinch o gamitin ang Zoom para lumapit.' }).then(function (r) {
+      D.editPhoto(d.photo, { aspects: [a], aspect: a, frames: false, state: state.phAsp === a ? state.phState : null, title: function () { return TT('🖼️ Ayusin ang larawan sa card', '🖼️ Arrange the photo on the card'); }, lead: function () { return TT('I-drag para piliin kung aling bahagi ang lalabas sa card. I-pinch o gamitin ang Zoom para lumapit.', 'Drag to choose which part shows on the card. Pinch or use Zoom to get closer.'); } }).then(function (r) {
         if (!r) return; dropSet(); state.photoSet = URL.createObjectURL(r.blob); state.phState = r.state; state.phAsp = a;
-        $('cardPhHint').textContent = 'Naayos ang larawan para sa card. Sa card lang ito; hindi nito binabago ang larawan sa page.'; draw();
+        phHint('done'); draw();
       });
     };
     $('cardQr').onchange = function () { state.qr = this.checked; draw(); };
     $('cardClose').onclick = function () { dlg.close(); };
-    $('cardLink').onclick = function () { var d = getData(); D.copy(d.url, 'Na-copy ang link. I-paste sa caption.'); };
-    $('cardDl').onclick = function () { if (!lastBlob) return; var a = document.createElement('a'), u = URL.createObjectURL(lastBlob); a.href = u; a.download = fileName(); document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); D.toast('Na-save ang memorial card.'); };
+    $('cardLink').onclick = function () { var d = getData(); D.copy(d.url, TT('Na-copy ang link. I-paste sa caption.', 'Link copied. Paste it in the caption.')); };
+    $('cardDl').onclick = function () { if (!lastBlob) return; var a = document.createElement('a'), u = URL.createObjectURL(lastBlob); a.href = u; a.download = fileName(); document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); D.toast(TT('Na-save ang memorial card.', 'Memorial card saved.')); };
     $('cardShare').onclick = function () {
       if (!lastBlob) return; var d = getData(), f = new File([lastBlob], fileName(), { type: 'image/jpeg' });
-      navigator.share({ files: [f], title: (d.status === 'memorial' ? 'Sa alaala ni ' : 'Lamay ni ') + d.name, text: d.url }).catch(function () {});
+      navigator.share({ files: [f], title: (d.status === 'memorial' ? TT('Sa alaala ni ', 'In loving memory of ') : TT('Lamay ni ', 'Wake of ')) + d.name, text: d.url }).catch(function () {});
     };
   }
+  /* the hint under "Ayusin ang larawan" says what happened last; kept as a key so a language switch can say it again */
+  var hintKey = '';
+  var HINTS = {
+    '': ['Piliin kung aling bahagi ang lalabas, igitna ang mukha, o palitan ang kulay at background. Sa card lang ito; hindi nito binabago ang larawan sa page.', 'Choose which part shows, center the face, or change the color and background. This is only for the card; it does not change the photo on the page.'],
+    shape: ['Ibang hugis na ito, kaya ayusin ulit ang larawan kung gusto ninyong piliin ang lalabas.', 'This is a different shape, so arrange the photo again if you want to choose what shows.'],
+    done: ['Naayos ang larawan para sa card. Sa card lang ito; hindi nito binabago ang larawan sa page.', 'The photo is arranged for the card. This is only for the card; it does not change the photo on the page.']
+  };
+  function phHint(k) { hintKey = HINTS[k] ? k : ''; if (dlg) dlg.querySelector('#cardPhHint').textContent = TT(HINTS[hintKey][0], HINTS[hintKey][1]); }
+  function alt() { if (dlg) dlg.querySelector('#cardImg').alt = TT('Preview ng memorial card', 'Memorial card preview'); }
   function aspFor() { return state.shape === 'oval' || state.shape === 'arch' ? 'tall' : 'sq'; }
   function dropSet() { if (state.photoSet) URL.revokeObjectURL(state.photoSet); state.photoSet = null; state.phState = null; state.phAsp = ''; }
   function fileName() { var d = getData(); return 'memorial-card-' + (shortUrl(d.url).split('/').pop() || 'akay') + '.jpg'; }
@@ -268,18 +287,24 @@
       return new Promise(function (res) { c.toBlob(res, 'image/jpeg', .92); });
     }).then(function (b) {
       if (my !== busy) return;
-      if (!b) throw new Error('Hindi magawa ang larawan sa browser na ito.');
+      if (!b) throw new Error(TT('Hindi magawa ang larawan sa browser na ito.', "This browser can't make the picture."));
       lastBlob = b; var im = $('cardImg'); if (im.src) URL.revokeObjectURL(im.src); im.src = URL.createObjectURL(b);
       $('cardWait').style.display = 'none'; $('cardDl').disabled = false;
       var f = new File([b], 'card.jpg', { type: 'image/jpeg' });
       $('cardShare').hidden = !(navigator.canShare && navigator.canShare({ files: [f] }));
-    }).catch(function (e) { if (my !== busy) return; $('cardWait').style.display = 'none'; $('cardErr').textContent = (e && e.message) || 'Hindi magawa ang card.'; });
+    }).catch(function (e) { if (my !== busy) return; $('cardWait').style.display = 'none'; $('cardErr').textContent = (e && e.message) || TT('Hindi magawa ang card.', "Can't make the card."); });
   }
   /* fn returns the card data each time, so edits on the page show up */
   D.openCard = function (fn) {
     getData = fn; if (!dlg) build();
-    var d = fn(); if (d.photo !== state.phSrc) { state.phSrc = d.photo; dropSet(); }
+    var d = fn(); if (d.photo !== state.phSrc) { state.phSrc = d.photo; dropSet(); phHint(''); }
     dlg.querySelector('#cardPhBox').hidden = !d.photo || !D.editPhoto;
     dlg.showModal(); draw();
   };
+  /* a language switch while the card is open: the dialog's words change with the page, and the card is drawn again in the new language */
+  if (D.onLang) D.onLang(function () {
+    if (!dlg) return;
+    phHint(hintKey); alt();
+    if (dlg.open && getData) draw();
+  });
 })();

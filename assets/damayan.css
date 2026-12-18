@@ -177,3 +177,14 @@ footer.foot a{color:var(--acd);text-decoration:none;font-weight:600}
 .wv em{color:var(--soft);font-style:normal;font-size:13.5px}
 .wg{display:inline-block;font-size:11.5px;font-weight:700;line-height:1.5;padding:0 7px;border-radius:999px;border:1px solid var(--mat);background:var(--card);color:var(--ink);vertical-align:1px}
 @media (max-width:560px){.wlist label{grid-template-columns:auto minmax(0,1fr)}.wlist .wv{grid-column:2}}
+
+/* Tagalog / English switch (same pattern as Krudo's and Dunong Asenso's), and text that shows only in one language */
+html[data-l=en] [data-ab=tl],html:not([data-l=en]) [data-ab=en]{display:none!important}
+.lsw{display:inline-flex;gap:6px;align-items:center;flex:none}
+.lgb{border:1px solid rgba(43,36,20,.5);background:transparent;border-radius:999px;padding:4px 12px;min-height:34px;font:600 14px Outfit,system-ui,sans-serif;color:#2b2414;cursor:pointer}
+.lgb[aria-pressed=true]{background:#2b2414;border-color:#2b2414;color:#f7ecd0}
+.lgb:focus-visible{outline:2px solid var(--acd);outline-offset:2px}
+.top-in .lsw{margin-left:auto}
+.top-in .lsw+a.made{margin-left:4px}
+.hero-in>.lsw{display:flex;justify-content:flex-end;margin:0 0 12px}
+@media(prefers-color-scheme:dark){.lgb{border-color:rgba(244,238,224,.55);color:#f4eee0}.lgb[aria-pressed=true]{background:#f4eee0;border-color:#f4eee0;color:#15120b}}

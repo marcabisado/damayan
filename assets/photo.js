@@ -6,11 +6,25 @@
 (function () {
   var D = window.Dm;
   if (!D) return;
+  /* words in the family's chosen language (Tagalog if the language helper is missing) */
+  var T = function (tl, en) { return D.t ? D.t(tl, en) : tl; };
+  function A(en) { return ' data-en="' + D.esc(en) + '"'; }
 
-  var ASPECTS = { sq: { n: 'Parisukat', r: 1 }, tall: { n: 'Patayo', r: 0.8 }, full: { n: 'Buong larawan', r: 0 } };
-  var FILTERS = [['none', 'Orihinal'], ['bw', 'Black & white'], ['sepia', 'Sepia'], ['soft', 'Malambot'], ['warm', 'Mainit']];
-  var FRAMES = [['none', 'Wala'], ['gold', 'Gintong linya'], ['white', 'Puting gilid'], ['ribbon', 'Itim na laso'], ['fade', 'Malambot na gilid']];
-  var BGS = [['white', 'Puti', '#ffffff', '#f4f4f2'], ['cream', 'Krema', '#f8f2e3', '#e3d4b0'], ['gray', 'Abo', '#ececec', '#a7a7a7'], ['sky', 'Langit', '#eaf1f8', '#9cb7d4'], ['dark', 'Madilim', '#3b362d', '#151310']];
+  var ASPECTS = { sq: { n: 'Parisukat', en: 'Square', r: 1 }, tall: { n: 'Patayo', en: 'Portrait', r: 0.8 }, full: { n: 'Buong larawan', en: 'Whole photo', r: 0 } };
+  var FILTERS = [['none', 'Orihinal', 'Original'], ['bw', 'Black & white', 'Black & white'], ['sepia', 'Sepia', 'Sepia'], ['soft', 'Malambot', 'Soft'], ['warm', 'Mainit', 'Warm']];
+  var FRAMES = [['none', 'Wala', 'None'], ['gold', 'Gintong linya', 'Gold line'], ['white', 'Puting gilid', 'White border'], ['ribbon', 'Itim na laso', 'Black ribbon'], ['fade', 'Malambot na gilid', 'Soft edge']];
+  var BGS = [['white', 'Puti', '#ffffff', '#f4f4f2', 'White'], ['cream', 'Krema', '#f8f2e3', '#e3d4b0', 'Cream'], ['gray', 'Abo', '#ececec', '#a7a7a7', 'Gray'], ['sky', 'Langit', '#eaf1f8', '#9cb7d4', 'Sky'], ['dark', 'Madilim', '#3b362d', '#151310', 'Dark']];
+  /* the lead text the pages pass in Tagalog, with its English (a page may also pass a function that returns the words) */
+  var KNOWN = {
+    '🖼️ Ayusin ang larawan': '🖼️ Arrange the photo',
+    'I-drag ang larawan para piliin ang lalabas. I-pinch o gamitin ang Zoom para lumapit.': 'Drag the photo to choose what shows. Pinch or use Zoom to get closer.',
+    'Ito ang naka-save na larawan. Kung may frame o kulay na ito, mas mabuting pumili ulit ng orihinal na larawan sa “Palitan ang larawan”.': 'This is the saved photo. If it already has a frame or color, it is better to pick the original photo again with “Change photo”.'
+  };
+  function words(v, tl, en) {
+    if (typeof v === 'function') return v();
+    if (v) return KNOWN[v] ? T(v, KNOWN[v]) : v;
+    return T(tl, en);
+  }
 
   /* ---- color looks as one linear color matrix (works the same on every browser) ---- */
   var LR = 0.2126, LG = 0.7152, LB = 0.0722;
@@ -81,7 +95,7 @@
       var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
       if (im.close) im.close();
       return c;
-    }).catch(function () { throw new Error('Hindi mabasa ang larawan. Subukan ang JPG o PNG, o i-screenshot ito.'); });
+    }).catch(function () { var e = new Error(T('Hindi mabasa ang larawan. Subukan ang JPG o PNG, o i-screenshot ito.', "Can't read the photo. Try a JPG or PNG, or take a screenshot of it.")); e.tl = 'Hindi mabasa ang larawan. Subukan ang JPG o PNG, o i-screenshot ito.'; e.en = "Can't read the photo. Try a JPG or PNG, or take a screenshot of it."; throw e; });
   }
   var visP = null;
   function vision() {
@@ -189,13 +203,19 @@
       dlg.querySelectorAll('[data-fr] canvas').forEach(function (c) { render(c, 120, { frame: c.parentNode.dataset.fr }); });
     }, 160);
   }
-  function msg(t, bad) { $('peMsg').textContent = bad ? '' : (t || ''); $('peErr').textContent = bad ? t : ''; }
+  /* the last message, kept in both languages so a switch can say it again */
+  var said = null;
+  function msg(tl, en, bad) {
+    said = tl ? [tl, en || tl, !!bad] : null;
+    var t = said ? T(said[0], said[1]) : '';
+    $('peMsg').textContent = said && !said[2] ? t : ''; $('peErr').textContent = said && said[2] ? t : '';
+  }
   function sync() {
     dlg.querySelectorAll('[data-asp]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.asp === st.aspect)); });
     dlg.querySelectorAll('[data-flt]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.flt === st.flt)); });
     dlg.querySelectorAll('[data-fr]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.fr === st.frame)); });
     dlg.querySelectorAll('[data-bg]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.bg === st.bg)); });
-    $('peBgs').hidden = !cut; $('peCut').textContent = cut ? '✂️ Background: ' + (st.bg ? 'napalitan' : 'orihinal') : '✂️ Palitan ang background';
+    $('peBgs').hidden = !cut; $('peCut').textContent = cut ? '✂️ Background: ' + (st.bg ? T('napalitan', 'changed') : T('orihinal', 'original')) : T('✂️ Palitan ang background', '✂️ Change the background');
     $('peBri').value = st.b; $('peBriV').textContent = Math.round(st.b * 100) + '%';
     draw(); thumbs();
   }
@@ -223,27 +243,28 @@
     d.innerHTML = '<dialog id="dlgPhoto" aria-labelledby="peH"><div class="dlg">' +
       '<h3 id="peH">🖼️ Ayusin ang larawan</h3>' +
       '<p class="muted" style="margin:0 0 10px" id="peLead">I-drag ang larawan para piliin ang lalabas. I-pinch o gamitin ang Zoom para lumapit.</p>' +
-      '<div class="pe-stage"><canvas id="peCv" aria-label="Preview ng larawan. I-drag para ilipat."></canvas><p class="pe-wait" id="peWait">Binubuksan ang larawan…</p></div>' +
+      '<div class="pe-stage"><canvas id="peCv" aria-label="Preview ng larawan. I-drag para ilipat." data-en-al="Photo preview. Drag to move it."></canvas><p class="pe-wait" id="peWait"' + A('Opening the photo…') + '>Binubuksan ang larawan…</p></div>' +
       '<label class="pe-sl"><span>Zoom</span><input type="range" id="peZoom" min="1" max="5" step="0.01" value="1"></label>' +
-      '<div class="pe-row" id="peAsp" role="group" aria-label="Hugis ng larawan"></div>' +
-      '<div class="pe-row"><button type="button" class="btn sm soft" id="peRot">↻ Iikot</button><button type="button" class="btn sm soft" id="peFlip">⇋ I-mirror</button><button type="button" class="btn sm soft" id="peFace">🙂 Igitna ang mukha</button></div>' +
+      '<div class="pe-row" id="peAsp" role="group" aria-label="Hugis ng larawan" data-en-al="Photo shape"></div>' +
+      '<div class="pe-row"><button type="button" class="btn sm soft" id="peRot"' + A('↻ Rotate') + '>↻ Iikot</button><button type="button" class="btn sm soft" id="peFlip"' + A('⇋ Mirror') + '>⇋ I-mirror</button><button type="button" class="btn sm soft" id="peFace"' + A('🙂 Center the face') + '>🙂 Igitna ang mukha</button></div>' +
       '<div class="pe-row"><button type="button" class="btn sm soft" id="peCut">✂️ Palitan ang background</button></div>' +
       '<div class="pe-row" id="peBgs" hidden style="align-items:center"></div>' +
-      '<h4>Kulay</h4><div class="pe-chips" id="peFlt" role="group" aria-label="Kulay ng larawan"></div>' +
-      '<label class="pe-sl"><span>Liwanag</span><input type="range" id="peBri" min="0.7" max="1.3" step="0.01" value="1"><b id="peBriV">100%</b></label>' +
-      '<div id="peFrBox"><h4>Frame</h4><div class="pe-chips" id="peFr" role="group" aria-label="Frame ng larawan"></div></div>' +
+      '<h4' + A('Color') + '>Kulay</h4><div class="pe-chips" id="peFlt" role="group" aria-label="Kulay ng larawan" data-en-al="Photo color"></div>' +
+      '<label class="pe-sl"><span' + A('Brightness') + '>Liwanag</span><input type="range" id="peBri" min="0.7" max="1.3" step="0.01" value="1"><b id="peBriV">100%</b></label>' +
+      '<div id="peFrBox"><h4>Frame</h4><div class="pe-chips" id="peFr" role="group" aria-label="Frame ng larawan" data-en-al="Photo frame"></div></div>' +
       '<p class="hint" id="peMsg" aria-live="polite"></p><p class="err" id="peErr" aria-live="polite"></p>' +
-      '<div class="actions"><button type="button" class="btn gold" id="peOk">✓ Gamitin ang larawan</button><button type="button" class="btn line" id="peNo">Huwag baguhin</button></div>' +
-      '<div class="actions" style="margin-top:8px"><button type="button" class="btn sm line" id="peReset">↺ Ibalik sa simula</button></div>' +
+      '<div class="actions"><button type="button" class="btn gold" id="peOk"' + A('✓ Use this photo') + '>✓ Gamitin ang larawan</button><button type="button" class="btn line" id="peNo"' + A('Keep it as it was') + '>Huwag baguhin</button></div>' +
+      '<div class="actions" style="margin-top:8px"><button type="button" class="btn sm line" id="peReset"' + A('↺ Start over') + '>↺ Ibalik sa simula</button></div>' +
       '</div></dialog>';
     dlg = d.firstElementChild; document.body.appendChild(dlg);
     $ = function (id) { return dlg.querySelector('#' + id); };
     cv = $('peCv');
-    FILTERS.forEach(function (f) { var b = document.createElement('button'); b.type = 'button'; b.className = 'pe-ch'; b.dataset.flt = f[0]; b.innerHTML = '<canvas width="64" height="64"></canvas><span>' + f[1] + '</span>'; b.onclick = function () { st.flt = f[0]; sync(); }; $('peFlt').appendChild(b); });
-    FRAMES.forEach(function (f) { var b = document.createElement('button'); b.type = 'button'; b.className = 'pe-ch'; b.dataset.fr = f[0]; b.innerHTML = '<canvas width="64" height="64"></canvas><span>' + f[1] + '</span>'; b.onclick = function () { st.frame = f[0]; sync(); }; $('peFr').appendChild(b); });
-    BGS.forEach(function (g) { var b = document.createElement('button'); b.type = 'button'; b.className = 'pe-sw'; b.dataset.bg = g[0]; b.title = g[1]; b.setAttribute('aria-label', 'Background: ' + g[1]); b.style.background = 'linear-gradient(' + g[2] + ',' + g[3] + ')'; b.onclick = function () { st.bg = g[0]; orient = null; sync(); }; $('peBgs').appendChild(b); });
-    var og = document.createElement('button'); og.type = 'button'; og.className = 'btn sm line'; og.dataset.bg = ''; og.textContent = '↩ Orihinal na background'; og.onclick = function () { st.bg = ''; orient = null; sync(); }; $('peBgs').appendChild(og);
+    FILTERS.forEach(function (f) { var b = document.createElement('button'); b.type = 'button'; b.className = 'pe-ch'; b.dataset.flt = f[0]; b.innerHTML = '<canvas width="64" height="64"></canvas><span' + A(f[2]) + '>' + f[1] + '</span>'; b.onclick = function () { st.flt = f[0]; sync(); }; $('peFlt').appendChild(b); });
+    FRAMES.forEach(function (f) { var b = document.createElement('button'); b.type = 'button'; b.className = 'pe-ch'; b.dataset.fr = f[0]; b.innerHTML = '<canvas width="64" height="64"></canvas><span' + A(f[2]) + '>' + f[1] + '</span>'; b.onclick = function () { st.frame = f[0]; sync(); }; $('peFr').appendChild(b); });
+    BGS.forEach(function (g) { var b = document.createElement('button'); b.type = 'button'; b.className = 'pe-sw'; b.dataset.bg = g[0]; b.title = g[1]; b.setAttribute('data-en-title', g[4]); b.setAttribute('aria-label', 'Background: ' + g[1]); b.setAttribute('data-en-al', 'Background: ' + g[4]); b.style.background = 'linear-gradient(' + g[2] + ',' + g[3] + ')'; b.onclick = function () { st.bg = g[0]; orient = null; sync(); }; $('peBgs').appendChild(b); });
+    var og = document.createElement('button'); og.type = 'button'; og.className = 'btn sm line'; og.dataset.bg = ''; og.textContent = '↩ Orihinal na background'; og.setAttribute('data-en', '↩ Original background'); og.onclick = function () { st.bg = ''; orient = null; sync(); }; $('peBgs').appendChild(og);
 
+    if (D.applyLang) D.applyLang(dlg);
     $('peZoom').oninput = function () { st.z = +this.value; draw(); };
     $('peZoom').onchange = thumbs;
     $('peBri').oninput = function () { st.b = +this.value; $('peBriV').textContent = Math.round(st.b * 100) + '%'; draw(); };
@@ -253,16 +274,16 @@
     $('peFace').onclick = function () { centerFace(true); };
     $('peCut').onclick = function () {
       if (cut) { $('peBgs').hidden = false; return; }
-      if (busyCut) return; busyCut = true; msg('Hinahanap ang tao sa larawan… (ilang segundo sa unang beses)');
-      cutOut(base).then(function (c) { cut = c; st.bg = 'cream'; orient = null; msg('Napalitan ang background. Pumili ng kulay sa ibaba.'); sync(); })
-        .catch(function () { msg('Hindi napalitan ang background. Kailangan ng internet para dito, at pinakamaganda sa larawan na may isang tao.', true); })
+      if (busyCut) return; busyCut = true; msg('Hinahanap ang tao sa larawan… (ilang segundo sa unang beses)', 'Looking for the person in the photo… (a few seconds the first time)');
+      cutOut(base).then(function (c) { cut = c; st.bg = 'cream'; orient = null; msg('Napalitan ang background. Pumili ng kulay sa ibaba.', 'The background is changed. Pick a color below.'); sync(); })
+        .catch(function () { msg('Hindi napalitan ang background. Kailangan ng internet para dito, at pinakamaganda sa larawan na may isang tao.', "The background couldn't be changed. This needs the internet, and it works best on a photo with one person.", true); })
         .then(function () { busyCut = false; });
     };
-    $('peReset').onclick = function () { st = fresh(opts); orient = null; msg(''); sync(); };
+    $('peReset').onclick = function () { st = fresh(opts); orient = null; msg(); sync(); };
     $('peNo').onclick = function () { finish(null); };
     $('peOk').onclick = function () {
       var out = document.createElement('canvas'); render(out, opts.max || 1200);
-      out.toBlob(function (b) { if (!b) return msg('Hindi ma-save ang larawan sa browser na ito.', true); finish({ blob: b, state: snapshot() }); }, 'image/jpeg', 0.9);
+      out.toBlob(function (b) { if (!b) return msg('Hindi ma-save ang larawan sa browser na ito.', "This browser can't save the photo.", true); finish({ blob: b, state: snapshot() }); }, 'image/jpeg', 0.9);
     };
     dlg.addEventListener('cancel', function (e) { e.preventDefault(); finish(null); });
 
@@ -287,15 +308,15 @@
   }
   function snapshot() { return { aspect: st.aspect, rot: st.rot, flip: st.flip, z: st.z, cx: st.cx, cy: st.cy, flt: st.flt, b: st.b, frame: st.frame, bg: st.bg, cut: cut }; }
   function centerFace(heavy) {
-    if (heavy) msg('Hinahanap ang mukha… (ilang segundo sa unang beses)');
+    if (heavy) msg('Hinahanap ang mukha… (ilang segundo sa unang beses)', 'Looking for the face… (a few seconds the first time)');
     var o = oriented();
     return findFace(o, heavy).then(function (f) {
-      if (!f) { if (heavy) msg('Walang nakitang mukha. I-drag na lang ang larawan.'); return; }
+      if (!f) { if (heavy) msg('Walang nakitang mukha. I-drag na lang ang larawan.', 'No face found. Just drag the photo instead.'); return; }
       var r = ratio(o), w0 = Math.min(o.width, o.height * r), h0 = w0 / r, want = (f.h * o.height) / 0.42;
       if (st.aspect !== 'full') st.z = Math.max(1, Math.min(4, h0 / want));
       var h = h0 / st.z; st.cx = f.x + f.w / 2; st.cy = f.y + f.h / 2 + (0.08 * h) / o.height;
-      if (heavy) msg('Nakagitna na ang mukha.'); sync();
-    }).catch(function () { if (heavy) msg('Hindi mahanap ang mukha ngayon. I-drag na lang ang larawan.'); });
+      if (heavy) msg('Nakagitna na ang mukha.', 'The face is centered.'); sync();
+    }).catch(function () { if (heavy) msg('Hindi mahanap ang mukha ngayon. I-drag na lang ang larawan.', "Can't find the face right now. Just drag the photo instead."); });
   }
   function finish(v) { if (!resolveFn) return; var r = resolveFn; resolveFn = null; if (dlg.open) dlg.close(); base = null; orient = null; r(v); }
 
@@ -306,18 +327,18 @@
     if (!dlg) build();
     if (resolveFn) finish(null);
     var p = new Promise(function (res) { resolveFn = res; });
-    $('peH').textContent = opts.title || '🖼️ Ayusin ang larawan';
-    $('peLead').textContent = opts.lead || 'I-drag ang larawan para piliin ang lalabas. I-pinch o gamitin ang Zoom para lumapit.';
+    heads();
     $('peFrBox').hidden = !opts.frames;
     var asp = opts.aspects || ['sq', 'tall', 'full'];
     $('peAsp').innerHTML = ''; $('peAsp').hidden = asp.length < 2;
-    asp.forEach(function (k) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm line'; b.dataset.asp = k; b.textContent = ASPECTS[k].n; b.onclick = function () { st.aspect = k; sync(); }; $('peAsp').appendChild(b); });
+    asp.forEach(function (k) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm line'; b.dataset.asp = k; b.textContent = ASPECTS[k].n; b.setAttribute('data-en', ASPECTS[k].en); b.onclick = function () { st.aspect = k; sync(); }; $('peAsp').appendChild(b); });
+    if (D.applyLang) D.applyLang($('peAsp'));
     var prev = opts.state;
     st = fresh(opts);
     if (prev) ['aspect', 'rot', 'flip', 'z', 'cx', 'cy', 'flt', 'b', 'frame', 'bg'].forEach(function (k) { if (prev[k] != null) st[k] = prev[k]; });
     if (asp.indexOf(st.aspect) < 0) st.aspect = opts.aspect || asp[0];
     if (!opts.frames) st.frame = 'none';
-    cut = prev && prev.cut || null; base = null; orient = null; msg('');
+    cut = prev && prev.cut || null; base = null; orient = null; msg();
     $('peWait').style.display = 'grid'; $('peOk').disabled = true;
     dlg.showModal();
     decode(src).then(function (c) {
@@ -325,7 +346,18 @@
       base = c; if (cut && (cut.width !== c.width || cut.height !== c.height)) { cut = null; st.bg = ''; }
       $('peWait').style.display = 'none'; $('peOk').disabled = false; sync();
       if (!prev) centerFace(false);
-    }).catch(function (e) { $('peWait').style.display = 'none'; msg(e.message, true); });
+    }).catch(function (e) { $('peWait').style.display = 'none'; msg(e.tl || e.message, e.en || e.message, true); });
     return p;
   };
+  /* title and lead: what the page passed (words, or a function that gives them), else Akay's own */
+  function heads() {
+    $('peH').textContent = words(opts.title, '🖼️ Ayusin ang larawan', '🖼️ Arrange the photo');
+    $('peLead').textContent = words(opts.lead, 'I-drag ang larawan para piliin ang lalabas. I-pinch o gamitin ang Zoom para lumapit.', 'Drag the photo to choose what shows. Pinch or use Zoom to get closer.');
+  }
+  /* a language switch while the editor is open: only the words change; the edit, the zoom and the cut-out stay as they are */
+  if (D.onLang) D.onLang(function () {
+    if (!dlg) return;
+    heads(); msg(said && said[0], said && said[1], said && said[2]);
+    if (st) $('peCut').textContent = cut ? '✂️ Background: ' + (st.bg ? T('napalitan', 'changed') : T('orihinal', 'original')) : T('✂️ Palitan ang background', '✂️ Change the background');
+  });
 })();
