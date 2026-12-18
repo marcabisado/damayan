@@ -30,7 +30,7 @@ Run `python3 tools/build.py` after editing a guide or an app page that has the `
 
 - **Phase 1 (this):** public page, schedule and calendar, map, condolence wall, family QR with the account name read from the QR itself, "I sent" notices confirmed by the family, abuloy log with cash entries and thank-you export, anti-scam (creator shown, official-source link, duplicate QR hold with one-tap veto, report button, moderator page, Verified badge), memorial mode, 7 guides.
 - **Phase 2:** expense tracker with running "kulang pa" balance, requirements checklist (death certificate, burial permit, DSWD, RA 12309).
-- **Phase 3:** volunteer sign-ups (food, nights, chairs/tent), self-service verification requests to church/barangay, pasiyam / 40th day / anniversary reminders.
+- **Phase 3:** volunteer sign-ups (food, nights, chairs/tent), self-service verification requests to church/barangay.
 
 ## License
 

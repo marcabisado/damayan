@@ -504,9 +504,6 @@ tl=dict(
 <li><b>Service/Mass, flowers, transport ng pamilya</b>: ₱3,000 hanggang ₱15,000.</li>
 </ul>
 
-<h2>Pagkatapos ng libing</h2>
-<p><b>Pasiyam, ika-40 araw at babang-luksa</b>: pagkain para sa mga dadalo, ₱3,000 hanggang ₱15,000 bawat okasyon, depende sa pamilya. Ang mga ito ay kaugalian, hindi obligasyon; okay lang na simple.</p>
-
 <h2>Paano ito matutustusan nang hindi humahaba ang lamay</h2>
 <ol>
 <li><b>Unang araw pa lang, pumunta sa DSWD o MSWDO.</b> Ang <a href="/guides/dswd-burial-assistance/">AICS</a> at ang <a href="/guides/free-funeral-services-act/">RA 12309</a> ang pinakamalaking tulong. Mas maaga, mas mabilis.</li>
@@ -567,9 +564,6 @@ en=dict(
 <li><b>Columbarium</b> (for an urn): <b>₱20,000 to ₱100,000</b>, though the urn can also be kept at home.</li>
 <li><b>Mass or service, flowers, family transport</b>: ₱3,000 to ₱15,000.</li>
 </ul>
-
-<h2>After the burial</h2>
-<p><b>Pasiyam (9th day), 40th day and the end of mourning</b>: food for those attending, ₱3,000 to ₱15,000 per occasion depending on the family. These are customs, not obligations; simple is fine.</p>
 
 <h2>How to pay for it without prolonging the wake</h2>
 <ol>
@@ -791,7 +785,7 @@ tl=dict(
 <li>Maikling salita ng pag-asa (3–5 min).</li>
 <li>Panalangin ng pagsuko sa Diyos ("committal").</li>
 <li>Huling pamamaalam ng pamilya, paghahagis ng bulaklak o lupa.</li>
-<li>Pangwakas na panalangin at paanyaya sa pasiyam.</li>
+<li>Pangwakas na panalangin at pasasalamat ng pamilya sa mga dumalo.</li>
 </ol>
 
 <h2>Para sa nangunguna: mga praktikal na paalala</h2>
@@ -861,7 +855,7 @@ en=dict(
 <li>Brief words of hope (3–5 min).</li>
 <li>Committal prayer.</li>
 <li>The family's final farewell, flowers or soil.</li>
-<li>Closing prayer and invitation to the pasiyam (9th-day prayers).</li>
+<li>Closing prayer and the family's thanks to those who came.</li>
 </ol>
 
 <h2>For the leader: practical reminders</h2>

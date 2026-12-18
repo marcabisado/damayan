@@ -28,10 +28,6 @@ main{padding-top:20px;padding-bottom:40px}
 .calbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .gname{font-size:22px;font-weight:700;margin:4px 0}
 .loading{padding:60px 0;text-align:center;color:var(--soft)}
-.impday{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
-.impday div{background:var(--band);border-radius:12px;padding:10px 12px}
-.impday b{display:block}
-.impday span{color:var(--soft);font-size:14.5px}
 .foot2{margin-top:36px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-size:14.5px;color:var(--soft)}
 .foot2 .row{justify-content:space-between}
 dialog label.f>span{font-size:15px}
@@ -127,8 +123,6 @@ dialog label.f>span{font-size:15px}
     }
     if(P.givers.length)s+='<p class="muted" style="margin:14px 0 6px">'+T('Nagpadala ng abuloy (pinayagang ipakita ang pangalan):','Sent abuloy (agreed to show their name):')+'</p><div class="givers">'+P.givers.map(function(g){return '<span>'+esc(g)+'</span>'}).join('')+'</div>';
 
-    /* memorial days */
-    if(mem||P.interred){s+=h('','🕊️ '+T('Mga mahalagang araw','Important days'));var pas=D.addDays(P.died,8),p40=D.addDays(P.died,39),an=P.died.replace(/^(\d{4})/,function(y){return +y+1});s+='<div class="impday"><div><b>'+T('Pasiyam','Pasiyam (9th day)')+'</b><span>'+D.fmtDate(pas,true)+'</span></div><div><b>'+T('Ika-40 araw','40th day')+'</b><span>'+D.fmtDate(p40,true)+'</span></div><div><b>'+T('Unang anibersaryo','First anniversary')+'</b><span>'+D.fmtDate(an)+'</span></div></div>'}
 
     /* wall */
     s+=h('','🤍 '+T('Kaisa ninyo kami','"Kaisa ninyo kami" (We\'re with you)'));
