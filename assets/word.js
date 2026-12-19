@@ -442,7 +442,7 @@
       q('h').innerHTML = words(opt.title, 'May naka-type na ba sa Word?', 'Already typed it in Word?');
       q('lead').innerHTML = words(opt.lead, 'I-upload ang Word file (.docx) ng obituary, programa, o page na ginawa ninyo dati, para hindi na i-type ulit.', 'Upload the Word file (.docx) of an obituary, a program, or a page you made before, so you don\'t have to type it again.') +
         T(' Dito lang sa phone o computer ninyo ito binabasa: <b style="display:inline">hindi ipinapadala ang file kahit saan</b>, at kayo ang pipili kung alin ang ilalagay.', ' It is read only here on your phone or computer: <b style="display:inline">the file is not sent anywhere</b>, and you choose what goes in.');
-      q('pick').textContent = T('Pumili ng Word file', 'Choose a Word file');
+      q('pick').textContent = T('📂 Pumili ng Word file', '📂 Choose a Word file');
       if (q('tpl')) q('tpl').textContent = T('⬇️ Word template na pupunan', '⬇️ Word template to fill in');
       if (stF) q('st').innerHTML = stF();
     }

@@ -81,7 +81,8 @@ textarea.in{min-height:96px;resize:vertical}
 .btn:disabled{opacity:.5;cursor:default;transform:none}
 .btn.gold{background:var(--mat);border-color:var(--mat);color:#2b2414}
 .btn.line{background:transparent;color:var(--ink)}
-.btn.soft{background:var(--band);border-color:var(--band);color:var(--ink)}
+.btn.soft{background:var(--band);border-color:var(--mat);color:var(--ink)}
+.wordin .btn.soft{background:var(--card)}
 .btn.red{background:var(--red);border-color:var(--red);color:#fff}
 .btn.sm{min-height:40px;padding:6px 14px;font-size:15px;border-radius:11px}
 .btn.wide{width:100%}
