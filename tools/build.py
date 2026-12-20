@@ -165,3 +165,5 @@ if __name__ == '__main__':
     main()
     import dunong_follow  # follow strip under the Dunong bar; channels live in dunong.org/assets/follow.js
     print('follow strip: %d pages updated' % dunong_follow.apply_all(ROOT, 'damayan'))
+    import dunong_search  # 🔍 Hanap button in the Dunong bar (skips live apps); search lives at dunong.org/hanap/
+    print('search button: %d pages updated' % dunong_search.apply_all(ROOT, 'damayan'))
