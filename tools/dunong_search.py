@@ -3,7 +3,8 @@ opens dunong.org/hanap/, one search across every Dunong site.
 
 It goes inside the bar (<!-- dunong-bar --> … <!-- /dunong-bar -->), marked with
 <!-- dunong-search --> comments, so running it again replaces it without duplicates.
-English pages link to the English search (dunong.org/hanap/?l=en).
+It carries a Tagalog "Hanap" and an English "Search" link; the page's language switch decides which shows,
+and the English one opens the English search (dunong.org/hanap/?l=en).
 
 Left out on purpose (apps people use live or full-screen, where search only gets in the way):
   - Worship Service Suite: Awitan /songs/, Awitan Presenter /presenter/, Pangaral /sermon-slides/,
@@ -34,7 +35,12 @@ SKIP_DIRS = ("tools", "tests", "worker", "scripts", "node_modules", "data", "kit
 CSS = (".dbar-q{margin-left:auto;gap:6px!important;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.12);"
        "font-weight:600;font-size:14.5px}.dbar-q:hover{background:rgba(255,255,255,.22);text-decoration:none!important}"
        ".dbar-q svg{width:17px;height:17px;display:block}"
-       "@media(max-width:380px){.dbar-q span{display:none}.dbar-q{padding:6px 8px}}")
+       "@media(max-width:380px){.dbar-q span{display:none}.dbar-q{padding:6px 8px}}"
+       # Two links, Tagalog and English; the page's own language switch decides which one shows.
+       # Sites mark English on <html> with data-l="en" (Asenso, Presyo, Damayan), data-lang="en" (Laro) or lang="en".
+       ".dbar-q.q-en{display:none!important}"
+       "html[data-l=en] .dbar-q.q-tl,html[data-lang=en] .dbar-q.q-tl,html[lang^=en]:not([data-l=tl]):not([data-lang=tl]) .dbar-q.q-tl{display:none!important}"
+       "html[data-l=en] .dbar-q.q-en,html[data-lang=en] .dbar-q.q-en,html[lang^=en]:not([data-l=tl]):not([data-lang=tl]) .dbar-q.q-en{display:inline-flex!important}")
 
 ICON = ('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/>'
         '<path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>')
@@ -42,12 +48,13 @@ ICON = ('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5"
 
 def block(lang, site):
     if site == "agapay":   # Agapay pages switch language on the page (data-tl swaps the text)
-        href, label, text = "https://dunong.org/hanap/", "Search all of Dunong", '<span data-tl="Hanap">Search</span>'
-    elif lang == "en":
-        href, label, text = "https://dunong.org/hanap/?l=en", "Search all of Dunong", "<span>Search</span>"
-    else:
-        href, label, text = "https://dunong.org/hanap/", "Hanapin sa buong Dunong", "<span>Hanap</span>"
-    return (f'{START}<style>{CSS}</style><a class="dbar-q" href="{href}" aria-label="{label}">{ICON}{text}</a>{END}')
+        # it opens the English search when the page shows English (the label then reads "Search")
+        return (f'{START}<style>{CSS}</style><a class="dbar-q" href="https://dunong.org/hanap/" aria-label="Search all of Dunong" '
+                f'onclick="this.href=\'https://dunong.org/hanap/\'+(this.textContent.trim()===\'Search\'?\'?l=en\':\'\')">'
+                f'{ICON}<span data-tl="Hanap">Search</span></a>{END}')
+    return (f'{START}<style>{CSS}</style>'
+            f'<a class="dbar-q q-tl" href="https://dunong.org/hanap/" aria-label="Hanapin sa buong Dunong" lang="fil">{ICON}<span>Hanap</span></a>'
+            f'<a class="dbar-q q-en" href="https://dunong.org/hanap/?l=en" aria-label="Search all of Dunong" lang="en">{ICON}<span>Search</span></a>{END}')
 
 
 def page_lang(html):
