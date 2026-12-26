@@ -31,7 +31,7 @@ BAR_END = "<!-- /dunong-bar -->"
 
 SKIP = {
     "agapay":  ("songs/", "presenter/", "sermon-slides/"),
-    "damayan": ("akay/", "p/", "gumawa/", "admin/", "mod/", "404.html"),
+    "damayan": ("akay/", "p/", "gumawa/", "admin/", "mod/", "konekta/app/", "404.html"),
     "dunong":  ("kit/",),
 }
 SKIP_DIRS = ("tools", "tests", "worker", "scripts", "node_modules", "data")

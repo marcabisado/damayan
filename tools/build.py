@@ -3,6 +3,7 @@
 - Builds guides (Tagalog at /guides/<slug>/, English at /guides/en/<slug>/) and /guides/index.html from tools/guides.py
 - Inserts the shared Dunong bar and family footer into app pages (<!--DBAR--> / <!--DFAM--> markers, re-run safe)
 - Copies p/index.html to 404.html (GitHub Pages fallback for /p/<slug> until the Worker route is set)
+- Builds Konekta's public pages (tools/konekta_build.py, tools/konekta_pages.py)
 - Writes sitemap.xml
 """
 import os, re, sys, html, datetime
@@ -29,7 +30,8 @@ def insert_shared(text, path):
     fam_re = re.compile(r'<!--DFAM-->|<!-- dunong-family -->.*?<!-- /dunong-family -->', re.S)
     bar = DBAR_AKAY if path in APP_PAGES else DBAR
     text = bar_re.sub(lambda m: bar, text, count=1)
-    text = fam_re.sub(lambda m: dfam_for(path), text, count=1)
+    if path != '/admin/':  # its footer carries its own English text (data-en), so it is left as it is
+        text = fam_re.sub(lambda m: dfam_for(path), text, count=1)
     return text
 
 def toc(body):
@@ -156,6 +158,8 @@ def main():
         full = os.path.join(ROOT, path.lstrip('/'))
         t = open(full, encoding='utf-8').read()
         open(full, 'w', encoding='utf-8').write(insert_shared(t, path.replace('index.html', '')))
+    import konekta_build  # Konekta, the family tree app: public pages in /konekta/
+    urls += konekta_build.URLS
     write('/404.html', open(os.path.join(ROOT, 'p/index.html'), encoding='utf-8').read())
     sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join('  <url><loc>%s%s</loc><lastmod>%s</lastmod></url>\n' % (SITE, u, d) for u, d in urls) + '</urlset>\n'
     write('/sitemap.xml', sm)

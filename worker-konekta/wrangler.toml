@@ -1,0 +1,22 @@
+# Only for local testing (npx wrangler dev --local). Production is set up in the Cloudflare dashboard; see README.md.
+name = "konekta-api"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+[[d1_databases]]
+binding = "DB"
+database_name = "konekta"
+database_id = "local"
+[[r2_buckets]]
+binding = "IMG"
+bucket_name = "konekta-photos"
+[[r2_buckets]]
+binding = "BACKUP"
+bucket_name = "konekta-backup"
+[triggers]
+crons = ["0 19 * * *"]
+[vars]
+SITE = "https://damayan.dunong.org"
+DEV = "1"
+CREATE_CODE = "test-code"
+BACKUP_KEY = "test-backup"
+MOD_KEY = "test-mod"

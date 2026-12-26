@@ -1,6 +1,6 @@
-# Dunong Damayan — tulong-tulong sa oras ng pangangailangan
+# Dunong Damayan — tulong-tulong ang pamilya, anumang panahon
 
-Damayan is the Dunong strand for tools that help Filipino families in hard times. Its first tool is **Akay**, a Burol & Abuloy page.
+Damayan is the Dunong strand for tools that help Filipino families. **Akay** is a Burol & Abuloy page. **Konekta** is a private family tree.
 
 ## Akay — Burol & Abuloy page
 
@@ -26,7 +26,20 @@ Live: https://damayan.dunong.org (Akay at /akay/) · Part of [Dunong](https://du
 
 Run `python3 tools/build.py` after editing a guide or an app page that has the `<!--DBAR-->` / `<!--DFAM-->` markers.
 
-## Phases
+## Konekta — family tree
+
+Private family trees in Tagalog and English: a tree and a web of blood, marriage, ninong-ninang and friend connections, how any two people are related, and Christmas visits. Home at `/konekta/`, sample at `/konekta/app/#demo`.
+
+| Path | What |
+|---|---|
+| `konekta/app/`, `konekta/assets/` | The app. `core.js` is the relationship engine, `app.js` the screens. After a change, raise `NAME` in `konekta/app/sw.js` |
+| `tools/konekta_pages.py`, `tools/konekta_build.py` | Home, privacy and guide pages, built by `tools/build.py` |
+| `worker-konekta/` | Its own Cloudflare Worker, D1 and R2. Setup steps in `worker-konekta/README.md` |
+| `tests/konekta/` | Relationship, server and two-device tests |
+
+Not built yet: linking two families' trees, and one-step restore from a backup.
+
+## Phases (Akay)
 
 - **Phase 1 (this):** public page, schedule and calendar, map, condolence wall, family QR with the account name read from the QR itself, "I sent" notices confirmed by the family, abuloy log with cash entries and thank-you export, anti-scam (creator shown, official-source link, duplicate QR hold with one-tap veto, report button, moderator page, Verified badge), memorial mode, 7 guides.
 - **Phase 2:** expense tracker with running "kulang pa" balance, requirements checklist (death certificate, burial permit, DSWD, RA 12309).

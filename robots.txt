@@ -3,5 +3,6 @@ Allow: /
 Disallow: /p/
 Disallow: /admin/
 Disallow: /mod/
+Disallow: /konekta/app/
 
 Sitemap: https://damayan.dunong.org/sitemap.xml

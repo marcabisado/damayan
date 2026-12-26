@@ -27,7 +27,7 @@ SKIP = {
     "agapay":  ("songs/", "presenter/", "sermon-slides/", "scheduler/", "sound/", "sunday-test/", "raffle/", "register/"),
     "laro":    ("r/", "remote/"),
     "basa":    ("bihasa/",),
-    "damayan": ("akay/", "p/", "gumawa/", "admin/", "mod/", "404.html"),
+    "damayan": ("akay/", "p/", "gumawa/", "admin/", "mod/", "konekta/app/", "404.html"),
 }
 SKIP_ANY = ("/play/",)
 SKIP_DIRS = ("tools", "tests", "worker", "scripts", "node_modules", "data", "kit")
