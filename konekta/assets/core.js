@@ -1,7 +1,7 @@
 /* Konekta: the family engine. Works out how people are related, in Tagalog and English, and applies changes.
    No page code here, so it runs in the browser and in the tests. Made by Dunong (https://dunong.org).
 
-   data = { people: { id: {id, name, nick, sex:'f'|'m'|'', born, dead, died, town, note, photo, visit} },
+   data = { people: { id: {id, name, nick, sex:'f'|'m'|'', born, unsure (year is a guess), ord (place among siblings, 1 = eldest, set by the family), dead, died, town, note, photo, visit} },
             links:  { id: {id, k, a, b, ex} } }
    links: k 'p' a is a parent of b · 's' a and b are spouses (ex:1 = no longer together)
           k 'g' a is ninong/ninang of b · 'f' a and b are family friends */
@@ -75,12 +75,28 @@
       else if (l.k === 'g') { a.gc.push(l.b); b.gp.push(l.a); }
       else if (l.k === 'f') { a.fr.push(l.b); b.fr.push(l.a); }
     }
-    const age = (a, b) => (P[a].born || 9999) - (P[b].born || 9999);
-    for (const i in ix) ix[i].kid.sort(age);
+    /* eldest first. The order the family set wins; anyone without a place is put in by year, or last when there is no year */
+    const eldest = list => {
+      const w = list.filter(i => P[i].ord).sort((a, b) => P[a].ord - P[b].ord), rest = list.filter(i => !P[i].ord).sort((a, b) => (P[a].born || 9999) - (P[b].born || 9999));
+      if (w.length) for (const r of rest) { const n = P[r].born ? w.findIndex(x => P[x].born > P[r].born) : -1; if (n < 0) w.push(r); else w.splice(n, 0, r); }
+      return w.length ? w : rest;
+    };
+    for (const i in ix) ix[i].kid = eldest(uniq(ix[i].kid));
     const sx = (i, m, f, n) => P[i].sex === 'f' ? f : P[i].sex === 'm' ? m : n;
     const N = i => K.call(P[i]);
     E.of = i => ix[i];
-    E.sibs = i => uniq(ix[i].par.flatMap(p => ix[p].kid)).filter(x => x !== i).sort(age);
+    E.sibs = i => eldest(uniq(ix[i].par.flatMap(p => ix[p].kid)).filter(x => x !== i));
+    E.line = i => eldest([i, ...E.sibs(i)]);
+    /* place among siblings, only when it is certain: the family set the order, or every year is known and sure */
+    E.rank = i => {
+      const l = E.line(i), n = l.indexOf(i) + 1, year = x => P[x].born && !P[x].unsure; if (l.length < 2 || !(l.every(x => P[x].ord) || l.every(year) && new Set(l.map(x => P[x].born)).size === l.length)) return '';
+      const c = l.length, en = n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th');
+      return n === 1 ? t(`Panganay sa ${c} magkakapatid`, `Eldest of ${c} siblings`) : n === c ? t(`Bunso sa ${c} magkakapatid`, `Youngest of ${c} siblings`) : t(`Ika-${n} sa ${c} magkakapatid`, `${en} of ${c} siblings`);
+    };
+    /* the changes that put `part` (some or all of i's siblings) in a new order; the others keep their places */
+    E.reorder = (i, part) => { let k = 0; return E.line(i).map(x => part.includes(x) ? part[k++] : x).map((x, n) => [x, n + 1]).filter(([x, n]) => P[x].ord !== n).map(([x, n]) => ({ t: 'person', id: x, d: { ord: n } })); };
+    /* two neighbours whose sure years say the opposite of this order */
+    E.clash = l => { const y = l.filter(x => P[x].born && !P[x].unsure); for (let n = 1; n < y.length; n++) if (P[y[n - 1]].born > P[y[n]].born) return [y[n - 1], y[n]]; return null; };
     const anc = i => { if (memo.has(i)) return memo.get(i); const m = new Map([[i, 0]]), q = [i]; while (q.length) { const x = q.shift(); for (const p of ix[x].par) if (!m.has(p)) { m.set(p, m.get(x) + 1); q.push(p); } } memo.set(i, m); return m; };
     const blood = E.blood = (a, b) => { const A = anc(a), B = anc(b); let m = null; for (const [k, d] of A) if (B.has(k) && (!m || d + B.get(k) < m.x + m.y)) m = { k, x: d, y: B.get(k) }; return m; };
     const up = (a, k) => { const r = [a]; while (a !== k) { a = ix[a].par.filter(p => anc(p).has(k)).sort((p, q) => anc(p).get(k) - anc(q).get(k))[0]; r.push(a); } return r; };

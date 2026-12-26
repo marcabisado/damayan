@@ -1,6 +1,6 @@
 /* Keeps the app itself for offline use: newest from the internet first, the saved copy when there is none.
    Family data and photos are never handled here. */
-const NAME = 'konekta-1', SHELL = ['/konekta/app/', '/konekta/assets/app.css', '/konekta/assets/config.js', '/konekta/assets/core.js', '/konekta/assets/demo.js', '/konekta/assets/install-card.js', '/konekta/assets/app.js', '/konekta/assets/icon.svg'];
+const NAME = 'konekta-2', SHELL = ['/konekta/app/', '/konekta/assets/app.css', '/konekta/assets/config.js', '/konekta/assets/core.js', '/konekta/assets/demo.js', '/konekta/assets/install-card.js', '/konekta/assets/app.js', '/konekta/assets/icon.svg'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(NAME).then(c => c.addAll(SHELL))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('konekta-') && n !== NAME).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

@@ -30,7 +30,7 @@
      GET    /api/backup, POST /api/backup/run    Bearer BACKUP_KEY
      GET    /api/mod, POST /api/mod/:fam {delete:1}  Bearer MOD_KEY (counts only; no names or photos) */
 
-const VERSION = '2026-12-26';
+const VERSION = '2026-12-26b';
 const DEFAULT_SITE = 'https://damayan.dunong.org';
 const MAX = { people: 3000, links: 12000, ops: 60, members: 400, sug: 200, img: 700000, photosDay: 400 };
 const TRASH_DAYS = 30, KEEP_BACKUPS = 35, DAY = 86400e3;
@@ -97,7 +97,8 @@ function cleanPerson(fam, d) {
   for (const f in text) if (f in d) o[f] = str(d[f], text[f]) || null;
   if ('sex' in d) o.sex = d.sex === 'f' || d.sex === 'm' ? d.sex : null;
   for (const f of ['born', 'died']) if (f in d) o[f] = d[f] ? YEAR(d[f]) : null;
-  for (const f of ['dead', 'visit']) if (f in d) o[f] = d[f] ? 1 : null;
+  if ('ord' in d) { const n = Math.trunc(Number(d.ord)); o.ord = n >= 1 && n <= 60 ? n : null; }
+  for (const f of ['dead', 'visit', 'unsure']) if (f in d) o[f] = d[f] ? 1 : null;
   if ('photo' in d) { if (d.photo && !new RegExp('^' + fam + '/[a-z0-9]{28}$').test(d.photo)) throw new Oops('photo'); o.photo = d.photo || null; }
   return o;
 }

@@ -23,4 +23,11 @@ const copy = JSON.parse(JSON.stringify({ people, links })), work = JSON.parse(JS
 const back = K.apply(work, [{ t: 'person', id: 'newone', d: { name: 'X' } }, K.link('p', 'me', 'newone'), { t: 'person', id: 'me', d: { town: 'Guagua', nick: null } }, { t: 'del', id: 'bro' }]);
 K.apply(work, back); assert.deepEqual(work.links, copy.links); assert.deepEqual(work.people.me, copy.people.me); assert.ok(work.people.bro && !work.people.newone);
 const E = K.engine(data); assert.deepEqual(E.route('me', 'gsk'), ['me', 'dad', 'kk', E.route('me','gsk')[3], 'gun', 'gsc', 'gsk']); assert.equal(E.route('un', 'me'), null);
+/* order of siblings */
+{ const D = { people: {}, links: {} }; const add = (id, born, ord, unsure) => { D.people[id] = { id, name: id, sex: 'f', ...(born && { born }), ...(ord && { ord }), ...(unsure && { unsure }) }; if (id !== 'pa') { const l = K.link('p', 'pa', id); D.links[l.id] = l; } };
+  add('pa'); add('a', 1950); add('b'); add('c', 1945); let e = K.engine(D); assert.deepEqual(e.of('pa').kid, ['c', 'a', 'b']); assert.equal(e.rank('c'), '');
+  K.apply(D, e.reorder('a', ['b', 'c', 'a'])); e = K.engine(D); assert.deepEqual(e.line('a'), ['b', 'c', 'a']); assert.equal(e.rank('b'), 'Eldest of 3 siblings'); assert.equal(e.rank('c'), '2nd of 3 siblings');
+  add('d', 1947); e = K.engine(D); assert.deepEqual(e.line('a'), ['b', 'c', 'd', 'a']); assert.equal(e.rank('a'), ''); assert.deepEqual(e.sibs('c'), ['b', 'd', 'a']);
+  assert.deepEqual(e.clash(['a', 'b', 'c']), ['a', 'c']); D.people.a.unsure = 1; assert.equal(K.engine(D).clash(['a', 'b', 'c']), null);
+  K.apply(D, e.reorder('a', ['a', 'c'])); assert.deepEqual(K.engine(D).line('b'), ['b', 'a', 'd', 'c']); }
 console.log(bad ? bad + ' FAILED' : T.length + ' relationships right in both languages; links, undo and routes right'); process.exit(bad ? 1 : 0);

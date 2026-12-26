@@ -38,7 +38,7 @@ async function pull(quiet) {
   try {
     const r = await call('/api/tree' + (S.d && S.d.rev ? '?rev=' + S.d.rev : '')); if (S.fam !== f || S.busy) return;
     if (r.same) return; if (r.pending) { S.d = null; S.wait = r; return render(); }
-    S.wait = null; store.set('t.' + f.id, r); if (f.name !== r.fam.name) { f.name = r.fam.name; saveFams(); } take(r); if ($('dialog[open]')) S.late = 1; else render();
+    S.wait = null; store.set('t.' + f.id, r); if (f.name !== r.fam.name) { f.name = r.fam.name; saveFams(); } take(r); if ($('dialog[open]') || S.lift) S.late = 1; else render();
   } catch (e) {
     if (e.code === 'key') { store.set('t.' + f.id); S.fams = S.fams.filter(x => x !== f); saveFams(); S.fam = S.d = S.wait = null; if (S.fams[0]) open(S.fams[0]); else render(); toast(says(e)); }
     else if (!quiet || !S.d) { toast(says(e)); if (!S.d) { S.wait = { off: 1 }; render(); } }
@@ -68,6 +68,7 @@ const src = p => !p.photo ? '' : p.photo.startsWith('data:image/') ? p.photo : C
 const av = (p, z) => `<span class="av${p.dead ? ' rip' : ''}" style="background:${tone(p)}${z ? ';--z:' + z + 'px' : ''}">${p.photo ? `<img src="${esc(src(p))}" alt="" loading="lazy">` : esc(ini(p))}</span>`;
 const pc = i => `<button class="pc" data-go="${i}">${av(P(i))}<span>${esc(N(i))}</span></button>`;
 const rel = i => i === me() ? t('Ikaw', 'You') : me() ? S.E.short(me(), i) : '';
+const year = p => p.born ? (p.unsure ? t('mga ', 'about ') : '') + p.born : '';
 const clip = (s, n) => [...s].length > n ? [...s].slice(0, n - 1).join('') + '…' : s;
 const LINES = () => ({ p: t('Kadugo', 'Blood'), s: t('Mag-asawa', 'Marriage'), g: t('Ninong at ninang', 'Godparents'), f: t('Kaibigan', 'Friends') }), DASH = { p: '', s: '', g: '0.1 9', f: '8 7' };
 const copy = async (x, m) => { try { await navigator.clipboard.writeText(x); toast(m || t('Nakopya.', 'Copied.')); } catch (e) { dialog(t('Kopyahin ito', 'Copy this'), `<textarea readonly rows="4">${esc(x)}</textarea>`, '', d => $('textarea', d).select()); } };
@@ -118,12 +119,12 @@ const fields = (p, o = {}) => `
 ${o.photo === false ? '' : `<div class="row"><span id="fav">${av({ ...p, name: p.name || '?' }, 60)}</span><button type="button" class="btn" id="fp">${IC.cam}${t('Pumili ng litrato', 'Choose a photo')}</button>${p.photo ? `<button type="button" class="txt" id="fpx">${t('Alisin ang litrato', 'Remove photo')}</button>` : ''}</div>`}
 <details ${o.open ? 'open' : ''}><summary>${t('Iba pang detalye', 'More details')}</summary><div>
 <label class="ck"><input type="checkbox" id="fd" ${p.dead ? 'checked' : ''}>${t('Yumao na', 'Passed away')}</label>
-<div class="two" style="margin:0"><label class="f">${t('Taon ng kapanganakan', 'Year of birth')}<input type="number" id="fb" min="1700" max="2100" inputmode="numeric" value="${esc(p.born)}"></label><label class="f" id="fyw" ${p.dead ? '' : 'hidden'}>${t('Taon ng pagpanaw', 'Year of passing')}<input type="number" id="fy" min="1700" max="2100" inputmode="numeric" value="${esc(p.died)}"></label></div>
+<div class="two" style="margin:0"><label class="f">${t('Taon ng kapanganakan', 'Year of birth')}<input type="number" id="fb" min="1700" max="2100" inputmode="numeric" value="${esc(p.born)}"></label><label class="f" id="fyw" ${p.dead ? '' : 'hidden'}>${t('Taon ng pagpanaw', 'Year of passing')}<input type="number" id="fy" min="1700" max="2100" inputmode="numeric" value="${esc(p.died)}"></label></div><label class="ck"><input type="checkbox" id="fu" ${p.unsure ? 'checked' : ''}>${t('Hindi sigurado ang taon ng kapanganakan', 'The year of birth is a guess')}</label>
 <label class="f">${t('Bayan kung saan nakatira', 'Town where they live')}<input type="text" id="ft" maxlength="80" value="${esc(p.town)}" autocomplete="off"><small>${t('Bayan lang. Huwag ilagay ang buong address.', 'Town only. Leave out the full address.')}</small></label>
 <label class="ck"><input type="checkbox" id="fv" ${p.visit ? 'checked' : ''}>${t('Binibisita tuwing Pasko', 'Visited at Christmas')}</label>
 <label class="f">${t('Kuwento o alaala', 'Story or memory')}<textarea id="fo" maxlength="2000">${esc(p.note)}</textarea></label></div></details>`;
 function readFields(d, p) {
-  const v = q => { const e = $(q, d); return e ? e.value.trim() : ''; }, dead = $('#fd', d).checked, n = { name: v('#fn'), nick: v('#fk'), sex: ($('[name=fs]:checked', d) || {}).value || '', born: +v('#fb') || '', dead: dead ? 1 : '', died: dead ? +v('#fy') || '' : '', town: v('#ft'), visit: $('#fv', d).checked ? 1 : '', note: v('#fo') }, o = {};
+  const v = q => { const e = $(q, d); return e ? e.value.trim() : ''; }, dead = $('#fd', d).checked, n = { name: v('#fn'), nick: v('#fk'), sex: ($('[name=fs]:checked', d) || {}).value || '', born: +v('#fb') || '', unsure: v('#fb') && $('#fu', d).checked ? 1 : '', dead: dead ? 1 : '', died: dead ? +v('#fy') || '' : '', town: v('#ft'), visit: $('#fv', d).checked ? 1 : '', note: v('#fo') }, o = {};
   for (const f in n) if ((p[f] || '') !== n[f]) o[f] = n[f] === '' ? null : n[f]; return o;
 }
 function wireFields(d, st) {
@@ -203,9 +204,20 @@ function stageOf(el, o = {}) {
   const zoom = (f, cx, cy, smooth) => { const k = Math.max(.15, Math.min(2.5, v.k * f)), r = k / v.k, x = cx - (cx - v.x) * r, y = cy - (cy - v.y) * r; smooth ? to(x, y, k) : to(x, y, k, 1); };
   const at = e => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   el.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = at(e); if (e.ctrlKey || Math.abs(e.deltaY) >= 40 && !e.deltaX) zoom(Math.exp(-e.deltaY / (e.ctrlKey ? 120 : 500)), x, y); else to(v.x - e.deltaX, v.y - e.deltaY, v.k, 1); }, { passive: false });
-  el.addEventListener('pointerdown', e => { cancelAnimationFrame(raf); pts.set(e.pointerId, at(e)); if (pts.size === 1) moved = 0; gap = 0; });
-  el.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) return; const c = at(e); if (pts.size === 1) { moved += Math.abs(c[0] - p[0]) + Math.abs(c[1] - p[1]); if (moved < 7) return pts.set(e.pointerId, c); if (!el.hasPointerCapture(e.pointerId)) { el.setPointerCapture(e.pointerId); el.classList.add('drag'); } v.x += c[0] - p[0]; v.y += c[1] - p[1]; put(); pts.set(e.pointerId, c); } else { pts.set(e.pointerId, c); const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) zoom(d / gap, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); gap = d; moved = 99; } });
-  const end = e => { pts.delete(e.pointerId); gap = 0; el.classList.remove('drag'); }; el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('pointerleave', e => { if (!el.hasPointerCapture(e.pointerId)) end(e); });
+  /* cards that can be moved: at once with a mouse, after a short press with a finger (so a swipe still moves the picture) */
+  let arm = '', timer = 0, held = false; const drop = ok => { clearTimeout(timer); arm = ''; if (held) { held = false; el.classList.remove('lifting'); o.lift.end(ok); } };
+  const start = (id, c) => { held = true; moved = 99; el.setPointerCapture(id); el.classList.add('lifting'); o.lift.start(arm); o.lift.move((c[0] - v.x) / v.k); };
+  el.addEventListener('contextmenu', e => { if (e.target.closest('.nd')) e.preventDefault(); });
+  el.addEventListener('pointerdown', e => {
+    cancelAnimationFrame(raf); pts.set(e.pointerId, at(e)); gap = 0; if (pts.size > 1) return drop(false); moved = 0;
+    const n = o.lift && e.button === 0 && e.target.closest('.nd[data-sib]'); if (!n) return; arm = n.dataset.i;
+    if (e.pointerType !== 'mouse') timer = setTimeout(() => { if (arm && moved < 7 && pts.has(e.pointerId)) { if (navigator.vibrate) navigator.vibrate(15); start(e.pointerId, pts.get(e.pointerId)); } }, 380);
+  });
+  el.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) return; const c = at(e);
+    if (held) { pts.set(e.pointerId, c); const w = el.clientWidth; if (c[0] < 36) { v.x += 10; put(); } else if (c[0] > w - 36) { v.x -= 10; put(); } return o.lift.move((c[0] - v.x) / v.k); }
+    if (arm && moved + Math.abs(c[0] - p[0]) + Math.abs(c[1] - p[1]) >= 7) { if (e.pointerType === 'mouse') return start(e.pointerId, c); clearTimeout(timer); arm = ''; }
+    if (pts.size === 1) { moved += Math.abs(c[0] - p[0]) + Math.abs(c[1] - p[1]); if (moved < 7) return pts.set(e.pointerId, c); if (!el.hasPointerCapture(e.pointerId)) { el.setPointerCapture(e.pointerId); el.classList.add('drag'); } v.x += c[0] - p[0]; v.y += c[1] - p[1]; put(); pts.set(e.pointerId, c); } else { pts.set(e.pointerId, c); const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) zoom(d / gap, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); gap = d; moved = 99; } });
+  const end = e => { pts.delete(e.pointerId); gap = 0; el.classList.remove('drag'); drop(e.type === 'pointerup'); }; el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('pointerleave', e => { if (!el.hasPointerCapture(e.pointerId)) end(e); });
   return { v, to, zoom: f => zoom(f, el.clientWidth / 2, el.clientHeight / 2, 1), dragged: () => moved >= 7,
     fit(b, now) { const W = el.clientWidth, H = el.clientHeight, top = 68, low = S.view === 'web' ? (W < 600 ? 122 : 68) : W < 600 ? 16 : 40, k = Math.min(1.15, (W - 32) / b.w, (H - top - low) / b.h); to((W - b.w * k) / 2 - b.x * k, top + (H - top - low - b.h * k) / 2 - b.y * k, k, now); },
     see(p, now, k) { k = k || v.k; to(el.clientWidth / 2 - p.x * k, el.clientHeight / 2 - p.y * k, k, now); } };
@@ -216,9 +228,10 @@ const W = 116, H = 138, CG = 30, SG = 18, LV = 66;
 const climb = i => { const q = S.E.of(i); return q.par.slice().sort((a, b) => S.E.of(b).par.length - S.E.of(a).par.length || K.known(P(b)) - K.known(P(a)))[0]; };
 const rootFor = (i, n = 2) => { let r = i; while (n-- > 0) { const p = climb(r); if (!p) break; r = p; } return r; };
 function treeLayout(root) {
-  const E = S.E, seen = new Set(), pos = {}, lines = [];
+  const E = S.E, seen = new Set(), pos = {}, lines = [], sib = {};
   const make = i => { seen.add(i); const q = E.of(i), mates = []; const add = (m, k) => { if (!seen.has(m) && !mates.some(x => x.i === m)) mates.push({ i: m, k }); }; q.sp.forEach(m => add(m, 's')); q.ex.forEach(m => add(m, 'x')); q.kid.forEach(c => E.of(c).par.forEach(m => m !== i && add(m, 'c'))); mates.forEach(m => seen.add(m.i));
     const groups = [{ m: null, kids: [] }, ...mates.map(m => ({ m, kids: [] }))]; q.kid.forEach(c => { if (seen.has(c)) return; const g = groups.find(g => g.m && E.of(c).par.includes(g.m.i)) || groups[0]; g.kids.push(make(c)); });
+    groups.forEach(g => { if (g.kids.length > 1) { const l = g.kids.map(c => c.i); l.forEach(x => sib[x] = l); } });
     /* second partner stands on the left, so neither line crosses a card */
     const order = mates.length > 1 ? [mates[1], { i }, mates[0], ...mates.slice(2)] : [{ i }, ...mates]; const gs = (mates.length > 1 ? [groups[2], groups[0], groups[1], ...groups.slice(3)] : groups).filter(g => g.kids.length), all = gs.flatMap(g => g.kids);
     const uw = order.length * W + (order.length - 1) * CG, gapOf = (a, b) => SG + (a.all.length || b.all.length ? 18 : 0), kw = all.reduce((s, u, n) => s + u.w + (n ? gapOf(all[n - 1], u) : 0), 0);
@@ -229,15 +242,15 @@ function treeLayout(root) {
     let kx = x + (u.w - u.kw) / 2, n = 0; const ky = y + H + LV; u.all.forEach((c, j) => { if (j) kx += u.gapOf(u.all[j - 1], c); place(c, kx, ky); kx += c.w; });
     u.gs.forEach(g => { const mx = g.m ? pos[g.m.i].x + (pos[g.m.i].x > me0 ? -1 : 1) * (W + CG) / 2 : me0, from = g.m ? my : y + H, by = y + H + LV / 2 + (n - (u.gs.length - 1) / 2) * 11; n++; g.kids.forEach(c => { const kx2 = pos[c.i].x; lines.push(['p', Math.abs(kx2 - mx) < 1 ? `M${mx} ${from}V${ky}` : `M${mx} ${from}V${by - 0}H${kx2}V${ky}`, '']); }); });
   };
-  place(make(root), 0, 0); return { pos, lines };
+  place(make(root), 0, 0); return { pos, lines, sib };
 }
 const bounds = pos => { const v = Object.values(pos), x = Math.min(...v.map(p => p.x)) - W / 2, y = Math.min(...v.map(p => p.y)) - H / 2 - 16; return { x, y, w: Math.max(...v.map(p => p.x)) + W / 2 - x, h: Math.max(...v.map(p => p.y)) + H / 2 - y }; };
 const circ = (p, r) => `<g transform="scale(${r / 50})"${p.dead ? ' style="filter:grayscale(1)"' : ''}><circle r="50" fill="${tone(p)}"/>${p.photo ? `<image href="${esc(src(p))}" x="-50" y="-50" width="100" height="100" preserveAspectRatio="xMidYMid slice" clip-path="url(#cp)"/>` : `<text y="13" style="font-size:36px;font-weight:600;fill:#2b1a20">${esc(ini(p))}</text>`}</g>`;
 const DEFS = '<defs><clipPath id="cp"><circle r="50"/></clipPath></defs>';
-const node = (i, p, inner, lab) => `<g class="nd${i === S.sel ? ' sel' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="${esc(K.name(P(i)) + (lab ? ', ' + lab : ''))}" style="transform:translate(${p.x}px,${p.y}px)">${inner}</g>`;
+const node = (i, p, inner, lab, sib) => `<g class="nd${i === S.sel ? ' sel' : ''}" data-i="${i}"${sib ? ' data-sib' : ''} tabindex="0" role="button" aria-label="${esc(K.name(P(i)) + (lab ? ', ' + lab : ''))}" style="transform:translate(${p.x}px,${p.y}px)">${inner}</g>`;
 /* a label on at most two lines */
 const two = s => { if ([...s].length <= 16) return s ? [s] : []; const w = s.split(' '); let a = w.shift(); while (w.length && (a + ' ' + w[0]).length <= 16) a += ' ' + w.shift(); return [clip(a, 16), clip(w.join(' '), 15)].filter(Boolean); };
-const card = (i, p, pos) => { const q = P(i), r = rel(i), hid = S.E.of(i).par.some(x => !pos[x]); return node(i, p, `<rect class="cd" x="${-W / 2}" y="${-H / 2}" width="${W}" height="${H}" rx="12"/><g transform="translate(0 ${-H / 2 + 40})">${circ(q, 28)}</g><text class="n1" y="${-H / 2 + 88}">${esc(clip(K.known(q) ? N(i) : '?', 12))}</text>${two(r || (K.known(q) ? '' : t('Hindi pa alam', 'Not known yet'))).map((x, n) => `<text class="n2" y="${-H / 2 + 107 + n * 16}">${esc(x)}</text>`).join('')}`, r) + (hid ? `<g class="up" data-up="${i}" tabindex="0" role="button" aria-label="${esc(t('Ipakita ang mga magulang ni ', 'Show the parents of ') + N(i))}" transform="translate(${p.x} ${p.y - H / 2})"><circle r="22" style="fill:transparent;stroke:none"/><circle r="13"/><path d="M0 5V-5M-4.500-1 0-5.500 4.500-1"/></g>` : ''); };
+const card = (i, p, pos, sib) => { const q = P(i), r = rel(i), hid = S.E.of(i).par.some(x => !pos[x]); return node(i, p, `<rect class="cd" x="${-W / 2}" y="${-H / 2}" width="${W}" height="${H}" rx="12"/><g transform="translate(0 ${-H / 2 + 40})">${circ(q, 28)}</g><text class="n1" y="${-H / 2 + 88}">${esc(clip(K.known(q) ? N(i) : '?', 12))}</text>${two(r || (K.known(q) ? '' : t('Hindi pa alam', 'Not known yet'))).map((x, n) => `<text class="n2" y="${-H / 2 + 107 + n * 16}">${esc(x)}</text>`).join('')}`, r, sib) + (hid ? `<g class="up" data-up="${i}" tabindex="0" role="button" aria-label="${esc(t('Ipakita ang mga magulang ni ', 'Show the parents of ') + N(i))}" transform="translate(${p.x} ${p.y - H / 2})"><circle r="22" style="fill:transparent;stroke:none"/><circle r="13"/><path d="M0 5V-5M-4.500-1 0-5.500 4.500-1"/></g>` : ''); };
 
 /* ---------- the web ---------- */
 function webLayout(cur, w, h, small) {
@@ -255,12 +268,41 @@ function webLayout(cur, w, h, small) {
 const straight = (pos, L) => L.map(([a, b, k, w]) => `<line class="ln l${k}" x1="${pos[a].x}" y1="${pos[a].y}" x2="${pos[b].x}" y2="${pos[b].y}" stroke-width="${w + (k === 'g' ? 1.5 : 0)}" stroke-dasharray="${DASH[k]}"/>`).join('');
 const dot = (i, p, lab) => node(i, p, `<circle class="rg" r="${p.r + 3}"/>${circ(P(i), p.r)}<text class="n1 halo" y="${p.r + 20}">${esc(clip(N(i), 13))}</text>${lab ? `<text class="n2 halo" y="${p.r + 36}">${esc(clip(lab, 18))}</text>` : ''}`, lab);
 
+/* moving a sibling's card left or right: eldest on the left */
+function lifter() {
+  let i, g, bar, others, at0, to;
+  return {
+    start(x) { i = S.lift = x; g = $(`#stage .nd[data-i="${i}"]`); others = S.sib[i].filter(k => k !== i); at0 = to = S.sib[i].indexOf(i); g.classList.add('lift'); g.parentNode.append(g); bar = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); bar.setAttribute('class', 'slot'); bar.setAttribute('width', 6); bar.setAttribute('height', H + 12); bar.setAttribute('rx', 3); g.before(bar); },
+    move(x) { const y = S.pos[i].y; this.x = x; g.style.transform = `translate(${x}px,${y - 8}px)`; to = others.filter(k => S.pos[k].x < x).length; const a = others[to - 1], b = others[to], e = W / 2 + SG / 2, bx = a && b ? (S.pos[a].x + S.pos[b].x) / 2 : a ? S.pos[a].x + e : S.pos[b].x - e; bar.setAttribute('x', bx - 3); bar.setAttribute('y', y - H / 2 - 6); },
+    end(ok) { const y = S.pos[i].y, id = i; S.lift = ''; if (!ok || to === at0) { S.late = 0; S.old = { ...S.pos, [id]: { x: this.x, y } }; return drawHome(1); } S.old = { ...S.pos, [id]: { x: this.x, y: y - 8 } }; const l = others.slice(); l.splice(to, 0, id); if (!boss()) drawHome(1); setOrder(id, l); }
+  };
+}
+function setOrder(i, l) {
+  const ops = S.E.reorder(i, l), full = [...S.E.line(i)]; let k = 0; const now = full.map(x => l.includes(x) ? l[k++] : x), c = S.E.clash(now);
+  return act(ops, c ? t(`Na-save. Pero ayon sa taon, mas matanda si ${N(c[1])} kaysa kay ${N(c[0])}. Pakitingnan.`, `Saved. But by year, ${N(c[1])} is older than ${N(c[0])}. Please check.`) : t(`Na-save. Panganay si ${N(now[0])}.`, `Saved. ${N(now[0])} is the eldest.`));
+}
+/* the same thing as a list, for phones, keyboards and siblings who are not on screen */
+async function orderList(i) {
+  let l = S.E.line(i).slice(); const was = l.join(), set = l.some(x => P(x).ord);
+  const r = await dialog(t('Sino ang panganay?', 'Who is the eldest?'), `${wait()}<p>${t('Ilagay ang panganay sa itaas at ang bunso sa ibaba. I-drag ang pangalan o gamitin ang mga arrow.', 'Put the eldest at the top and the youngest at the bottom. Drag a name or use the arrows.')}</p><ol class="ord"></ol>${set ? `<button class="txt" data-yr>${t('Bumalik sa pagkakasunod ayon sa taon', 'Go back to ordering by year')}</button>` : ''}`, `<button class="btn pri" data-y>${t('I-save', 'Save')}</button>`, (d, close) => {
+    const ol = $('.ord', d), draw = f => { ol.innerHTML = l.map((x, n) => `<li data-x="${x}"><span class="grip" aria-hidden="true"><svg viewBox="0 0 12 20" width="12" height="20" fill="currentColor"><circle cx="3" cy="4" r="1.7"/><circle cx="9" cy="4" r="1.7"/><circle cx="3" cy="10" r="1.7"/><circle cx="9" cy="10" r="1.7"/><circle cx="3" cy="16" r="1.7"/><circle cx="9" cy="16" r="1.7"/></svg></span>${av(P(x), 42)}<span class="g"><b>${esc(K.name(P(x)))}</b><small>${[n === 0 ? t('Panganay', 'Eldest') : n === l.length - 1 ? t('Bunso', 'Youngest') : '', year(P(x)) || t('Walang taon', 'No year')].filter(Boolean).join(' · ')}</small></span><button data-mv="-1" ${n ? '' : 'disabled'} aria-label="${esc(t('Itaas si ', 'Move up ') + N(x))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button><button data-mv="1" ${n < l.length - 1 ? '' : 'disabled'} aria-label="${esc(t('Ibaba si ', 'Move down ') + N(x))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button></li>`).join(''); if (f) { const li = $(`[data-x="${f[0]}"]`, ol), b = $(`[data-mv="${f[1]}"]:not(:disabled)`, li) || $('[data-mv]:not(:disabled)', li); if (b) b.focus(); } };
+    ol.onclick = e => { const b = e.target.closest('[data-mv]'); if (!b) return; const x = b.closest('li').dataset.x, n = l.indexOf(x), m = n + +b.dataset.mv; [l[n], l[m]] = [l[m], l[n]]; draw([x, b.dataset.mv]); };
+    let hold = '';
+    ol.onpointerdown = e => { const li = e.target.closest('li'); if (!li || e.target.closest('button') || e.button) return; if (e.pointerType !== 'mouse' && !e.target.closest('.grip,.av')) return; e.preventDefault(); hold = li.dataset.x; li.classList.add('on'); ol.setPointerCapture(e.pointerId); };
+    ol.onpointermove = e => { if (!hold) return; const rows = $$('li', ol), n = l.indexOf(hold); let m = rows.findIndex(r => e.clientY < r.getBoundingClientRect().bottom); if (m < 0) m = rows.length - 1; if (m === n) return; l.splice(n, 1); l.splice(m, 0, hold); draw(); $(`[data-x="${hold}"]`, ol).classList.add('on'); };
+    ol.onpointerup = ol.onpointercancel = () => { if (hold) { hold = ''; draw(); } };
+    if (set) $('[data-yr]', d).onclick = () => close('year'); $('[data-y]', d).onclick = () => close('save'); draw();
+  });
+  if (r === 'year') act(S.E.line(i).filter(x => P(x).ord).map(x => ({ t: 'person', id: x, d: { ord: null } })), t('Ayon na sa taon ang pagkakasunod.', 'Now ordered by year.'));
+  else if (r === 'save' && (l.join() !== was || !l.every(x => P(x).ord))) setOrder(i, l);
+}
+
 function drawHome(keep) {
   const el = $('#stage'); if (!el || !S.sel) return; const w = el.clientWidth, h = el.clientHeight; if (!w) return;
   let pos, body, key;
   if (S.view === 'tree') {
     if (!S.root) S.root = rootFor(S.sel); let T = treeLayout(S.root); if (!T.pos[S.sel]) { S.root = rootFor(S.sel); T = treeLayout(S.root); }
-    pos = T.pos; key = 'tree' + S.root; body = T.lines.map(([k, d, s]) => `<path class="ln l${k}" d="${d}" stroke-width="2.200" stroke-dasharray="${s}"/>`).join('') + '</g>' + Object.keys(pos).map(i => card(i, pos[i], pos)).join('');
+    pos = T.pos; key = 'tree' + S.root; body = T.lines.map(([k, d, s]) => `<path class="ln l${k}" d="${d}" stroke-width="2.200" stroke-dasharray="${s}"/>`).join('') + '</g>' + Object.keys(pos).map(i => card(i, pos[i], pos, T.sib[i])).join(''); S.sib = T.sib; S.pos = pos;
     $('#more').textContent = '';
   } else { const T = webLayout(S.sel, w, h - (w < 600 ? 190 : 136), w < 600); pos = T.pos; key = 'web'; body = straight(pos, T.L) + '</g>' + Object.keys(pos).map(i => dot(i, pos[i], T.lab[i])).join(''); $('#more').textContent = T.more ? t(`May ${T.more} pang koneksyon. I-tap ang ibang tao para makita sila.`, `${T.more} more connections. Tap other people to see them.`) : ''; }
   $('.vp', el).innerHTML = DEFS + '<g class="lines">' + body;
@@ -293,7 +335,7 @@ function home(m) {
   <div class="tools"><div class="seg" role="group" aria-label="${t('Ayos', 'Layout')}"><button data-view="tree" aria-pressed="${S.view === 'tree'}">Tree</button><button data-view="web" aria-pressed="${S.view === 'web'}">Web</button></div><button class="btn" data-find>${IC.find}<span>${t('Hanapin', 'Find')}</span></button>${me() && S.sel !== me() ? `<button class="btn" data-go="${me()}">${IC.me}<span>${t('Ako', 'Me')}</span></button>` : ''}</div>
   ${S.view === 'web' ? `<div class="key" role="group" aria-label="${t('Mga koneksyon', 'Connections')}">${Object.entries(LINES()).map(([k, v]) => `<button data-on="${k}" aria-pressed="${!!S.on[k]}"><svg width="26" height="8" aria-hidden="true"><line class="ln l${k}" x1="3" y1="4" x2="23" y2="4" stroke-width="${k === 'g' ? 5 : 3.5}" stroke-dasharray="${k === 'g' ? '0.1 7' : k === 'f' ? '6 6' : ''}"/></svg>${v}</button>`).join('')}</div>` : ''}
   <div class="zoom"><button data-z="1.3" aria-label="${t('Lumapit', 'Zoom in')}">${IC.plus}</button><button data-z="0.77" aria-label="${t('Lumayo', 'Zoom out')}">${IC.minus}</button><button data-z="fit" aria-label="${t('Ipakita lahat', 'Show all')}">${IC.fit}</button></div></div><aside class="side" aria-live="polite"></aside></div><p id="more" class="soft sm" style="padding:8px 16px" hidden></p>`;
-  const el = $('#stage'), o = {}, keep = S.pan, pz = stageOf(el, o); el._pz = pz; pz.key = k => { o.key = k; if (keep && keep.key === k && !el._once) { el._once = 1; pz.to(keep.x, keep.y, keep.k, 1); S.pan.key = k; } };
+  const el = $('#stage'), o = { lift: lifter() }, keep = S.pan, pz = stageOf(el, o); el._pz = pz; pz.key = k => { o.key = k; if (keep && keep.key === k && !el._once) { el._once = 1; pz.to(keep.x, keep.y, keep.k, 1); S.pan.key = k; } };
   el.addEventListener('click', e => { if (pz.dragged()) return; const u = e.target.closest('.up'), g = e.target.closest('.nd'); if (u) goUp(u.dataset.up); else if (g) select(g.dataset.i, 1); });
   el.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const u = e.target.closest('.up'), g = e.target.closest('.nd'); if (u || g) { e.preventDefault(); u ? goUp(u.dataset.up) : select(g.dataset.i, 1); const f = $(`.nd[data-i="${S.sel}"]`); if (f) f.focus({ preventScroll: true }); } });
   drawHome(1); side(); let lw = el.clientWidth, lh = el.clientHeight; if (S.ro) S.ro.disconnect(); S.ro = new ResizeObserver(() => { if (Math.abs(el.clientWidth - lw) > 1 || Math.abs(el.clientHeight - lh) > 80) { lw = el.clientWidth; lh = el.clientHeight; drawHome(1); } }); S.ro.observe(el);
@@ -302,14 +344,14 @@ const goUp = i => { S.sel = i; S.root = rootFor(i); drawHome(); side(); };
 
 function side() {
   const e = $('.side'), i = S.sel; if (!e) return; if (!i) { e.innerHTML = `<p>${t('Wala pang tao rito.', 'No one here yet.')}</p>`; return; }
-  const p = P(i), q = S.E.of(i), r = me() && i !== me() ? S.E.rels(me(), i) : [], G = [[t('Magulang', 'Parents'), q.par], [t('Kapatid', 'Siblings'), S.E.sibs(i)], [t('Asawa', 'Spouse'), q.sp], [t('Dating asawa', 'Former spouse'), q.ex], [t('Anak', 'Children'), q.kid], [t('Ninong at ninang', 'Godparents'), q.gp], [t('Inaanak', 'Godchildren'), q.gc], [t('Kumpare at kumare', 'Kumpare and kumare'), S.E.kumpare(i)], [t('Kinakapatid', 'Kinakapatid (godsiblings)'), S.E.kinakapatid(i)], [t('Kaibigan', 'Friends'), q.fr]].filter(g => g[1].length);
-  const yrs = p.dead ? (p.born || p.died ? `${p.born || '?'}–${p.died || '?'}` : '') : p.born ? t('Ipinanganak ', 'Born ') + p.born : '', n = Object.keys(S.d.people).length;
-  e.innerHTML = `<div class="who"><button class="av${p.dead ? ' rip' : ''}" style="background:${tone(p)}" data-photo aria-label="${t('Palitan ang litrato', 'Change photo')}">${p.photo ? `<img src="${esc(src(p))}" alt="">` : esc(ini(p))}</button><div><h2>${esc(K.name(p))}</h2><p class="soft">${[p.nick && p.name ? esc(p.nick) : '', i === me() ? t('Ikaw ito', 'This is you') : '', p.dead ? t('Yumao na', 'Passed away') : ''].filter(Boolean).join(' · ')}</p></div></div>
+  const p = P(i), q = S.E.of(i), r = me() && i !== me() ? S.E.rels(me(), i) : [], G = [[t('Magulang', 'Parents'), q.par], [t('Kapatid, panganay muna', 'Siblings, eldest first'), S.E.sibs(i), 1], [t('Asawa', 'Spouse'), q.sp], [t('Dating asawa', 'Former spouse'), q.ex], [t('Anak', 'Children'), q.kid], [t('Ninong at ninang', 'Godparents'), q.gp], [t('Inaanak', 'Godchildren'), q.gc], [t('Kumpare at kumare', 'Kumpare and kumare'), S.E.kumpare(i)], [t('Kinakapatid', 'Kinakapatid (godsiblings)'), S.E.kinakapatid(i)], [t('Kaibigan', 'Friends'), q.fr]].filter(g => g[1].length);
+  const yrs = p.dead ? (p.born || p.died ? `${year(p) || '?'}–${p.died || '?'}` : '') : p.born ? t('Ipinanganak ', 'Born ') + (p.unsure ? t('mga ', 'about ') : '') + p.born : '', n = Object.keys(S.d.people).length;
+  e.innerHTML = `<div class="who"><button class="av${p.dead ? ' rip' : ''}" style="background:${tone(p)}" data-photo aria-label="${t('Palitan ang litrato', 'Change photo')}">${p.photo ? `<img src="${esc(src(p))}" alt="">` : esc(ini(p))}</button><div><h2>${esc(K.name(p))}</h2><p class="soft">${[p.nick && p.name ? esc(p.nick) : '', i === me() ? t('Ikaw ito', 'This is you') : '', p.dead ? t('Yumao na', 'Passed away') : ''].filter(Boolean).join(' · ')}</p>${S.E.rank(i) ? `<p class="soft">${S.E.rank(i)}</p>` : ''}</div></div>
   ${r.length ? `<div class="why">${r.map(x => `<p><b>${esc(S.E.sentence(me(), i, x.term))}</b> ${esc(x.why)}</p>`).join('')}</div>` : ''}
   ${yrs || p.town ? `<p style="margin-top:12px">${[yrs, p.town && !p.dead ? t('Taga-', 'Lives in ') + esc(p.town) : esc(p.town)].filter(Boolean).join(' · ')}</p>` : ''}${p.note ? `<p class="txtn" style="margin-top:10px">${esc(p.note)}</p>` : ''}
   <div class="acts"><button class="btn pri wide" data-add>${IC.plus}${t('Magdagdag ng kamag-anak', 'Add a relative')}</button><button class="btn" data-edit>${IC.edit}${t('I-edit', 'Edit')}</button><button class="btn" data-photo>${IC.cam}${t('Litrato', 'Photo')}</button>${me() && i !== me() && K.known(p) ? `<button class="btn wide" data-how>${IC.link}${t('Paano kami konektado?', 'How are we connected?')}</button>` : ''}</div>
   ${!me() ? `<p class="why">${t('Sino ka sa tree?', 'Who are you in the tree?')} <button class="txt" data-iam>${t('Piliin ang sarili', 'Choose yourself')}</button></p>` : n < 4 ? `<p class="why">${t('Simulan sa mga magulang mo, tapos ang mga lolo at lola. Kapag nandoon na sila, mas madali nang idagdag ang mga tito, tita at pinsan.', 'Start with your parents, then your grandparents. Once they are in, adding aunts, uncles and cousins is easy.')}</p>` : ''}
-  ${G.map(g => `<div class="grp"><h3>${g[0]}</h3><div class="ppl">${g[1].map(pc).join('')}</div></div>`).join('')}`;
+  ${G.map(g => `<div class="grp"><h3>${g[0]}</h3><div class="ppl">${g[1].map(pc).join('')}</div>${g[2] ? `<button class="txt" data-order>${t('Ayusin kung sino ang panganay', 'Set who is the eldest')}</button><p class="soft sm">${t('Puwede ring i-drag ang card sa tree. Sa phone, pindutin muna nang matagal.', 'You can also drag a card in the tree. On a phone, press and hold it first.')}</p>` : ''}</div>`).join('')}`;
   const more = $('#more'); if (more) more.hidden = !more.textContent; const ako = $('.tools [data-go]'); if (me() && !ako && i !== me()) $('.tools').insertAdjacentHTML('beforeend', `<button class="btn" data-go="${me()}">${IC.me}<span>${t('Ako', 'Me')}</span></button>`); else if (ako && i === me()) ako.remove();
 }
 
@@ -337,8 +379,9 @@ function pasko(m) {
 
 /* what a suggestion would change, in words */
 function describe(ops) {
-  const fresh = {}; ops.forEach(o => { if (o.t === 'person') fresh[o.id] = { ...(P(o.id) || {}), ...o.d }; }); const nm = i => esc(K.name(fresh[i] || P(i) || S.d.trash[i] || {})), F = { name: t('pangalan', 'name'), nick: t('palayaw', 'nickname'), sex: t('kasarian', 'sex'), born: t('taon ng kapanganakan', 'year of birth'), dead: t('yumao na', 'passed away'), died: t('taon ng pagpanaw', 'year of passing'), town: t('bayan', 'town'), note: t('kuwento', 'story'), photo: t('litrato', 'photo'), visit: t('dalaw sa Pasko', 'Christmas visits') };
-  return ops.map(o => { if (o.t === 'person') { if (!P(o.id)) return o.d.name ? t('Bagong tao: ', 'New person: ') + `<strong>${nm(o.id)}</strong>` : ''; return `<strong>${esc(K.name(P(o.id)))}</strong>: ` + Object.keys(o.d).map(f => F[f] + (o.d[f] && !['photo', 'dead', 'visit', 'sex'].includes(f) ? ` "${esc(clip(String(o.d[f]), 60))}"` : o.d[f] == null ? t(' (aalisin)', ' (removed)') : '')).join(', '); }
+  const fresh = {}; ops.forEach(o => { if (o.t === 'person') fresh[o.id] = { ...(P(o.id) || {}), ...o.d }; }); const nm = i => esc(K.name(fresh[i] || P(i) || S.d.trash[i] || {})), F = { name: t('pangalan', 'name'), nick: t('palayaw', 'nickname'), sex: t('kasarian', 'sex'), born: t('taon ng kapanganakan', 'year of birth'), unsure: t('hindi sigurado ang taon', 'year is a guess'), ord: t('pagkakasunod sa magkakapatid', 'place among siblings'), dead: t('yumao na', 'passed away'), died: t('taon ng pagpanaw', 'year of passing'), town: t('bayan', 'town'), note: t('kuwento', 'story'), photo: t('litrato', 'photo'), visit: t('dalaw sa Pasko', 'Christmas visits') };
+  if (ops.length && ops.every(o => o.t === 'person' && Object.keys(o.d).join() === 'ord')) { const i = ops[0].id, at = Object.fromEntries(ops.map(o => [o.id, o.d.ord])); if (!P(i)) return ''; return t('Pagkakasunod ng magkakapatid, panganay muna: ', 'Order of the siblings, eldest first: ') + S.E.line(i).map(x => [x, x in at ? at[x] : P(x).ord || 99]).sort((a, b) => (a[1] || 99) - (b[1] || 99)).map(x => `<strong>${nm(x[0])}</strong>`).join(', '); }
+  return ops.map(o => { if (o.t === 'person') { if (!P(o.id)) return o.d.name ? t('Bagong tao: ', 'New person: ') + `<strong>${nm(o.id)}</strong>` : ''; return `<strong>${esc(K.name(P(o.id)))}</strong>: ` + Object.keys(o.d).map(f => F[f] + (o.d[f] && !['photo', 'dead', 'visit', 'sex', 'unsure'].includes(f) ? ` "${esc(clip(String(o.d[f]), 60))}"` : o.d[f] == null ? t(' (aalisin)', ' (removed)') : '')).join(', '); }
     if (o.t === 'link') { const A = nm(o.a), B = nm(o.b); return o.k === 'p' ? t(`${A}, magulang ni ${B}`, `${A}, parent of ${B}`) : o.k === 's' ? t(`${A} at ${B}, ${o.ex ? 'hiwalay na' : 'mag-asawa'}`, `${A} and ${B}, ${o.ex ? 'separated' : 'married'}`) : o.k === 'g' ? t(`${A}, ninong o ninang ni ${B}`, `${A}, godparent of ${B}`) : t(`${A} at ${B}, magkaibigan`, `${A} and ${B}, friends`); }
     if (o.t === 'unlink') { const l = S.d.links[o.id]; return l ? t(`Alisin ang koneksyon nina ${nm(l.a)} at ${nm(l.b)}`, `Remove the connection of ${nm(l.a)} and ${nm(l.b)}`) : ''; }
     return t('Burahin si ', 'Delete ') + nm(o.id); }).filter(Boolean).join('<br>');
@@ -408,6 +451,7 @@ document.addEventListener('click', async e => {
   else if (has('z')) { const el = $('#stage'); x.z === 'fit' ? el._pz.fit(el._b) : el._pz.zoom(+x.z); }
   else if (has('find')) { const i = await pick(t('Hanapin', 'Find')); if (i) select(i, 1); }
   else if (has('add')) addTo(S.sel); else if (has('edit')) editPerson(S.sel); else if (has('photo')) setPhoto(S.sel);
+  else if (has('order')) orderList(S.sel);
   else if (has('how')) { S.a = me(); S.b = S.sel; S.tab = 'how'; render(); scrollTo(0, 0); }
   else if (has('iam')) iam();
   else if (has('pick')) { const i = await pick(t('Pumili ng tao', 'Choose a person')); if (i) { S[x.pick] = i; render(); } }

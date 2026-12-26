@@ -13,6 +13,7 @@ assert.equal((await call('/api/ops', own, { ops: [{ t: 'link', id: id(), k: 'p',
 r = await call('/api/ops', own, { ops: [{ t: 'person', id: y, d: { name: 'C' } }, { t: 'person', id: z, d: { name: 'D' } }, { t: 'link', id: id(), k: 'p', a: y, b: ana }, { t: 'link', id: id(), k: 'p', a: z, b: ana }] }); assert.equal(r.error, 'parents');
 t = await call('/api/tree', own); assert.equal(t.people.length, 2, 'a refused change must leave nothing behind'); assert.equal(t.people.find(p => p[0] === x)[1].junk, undefined);
 await call('/api/ops', own, { ops: [{ t: 'person', id: x, d: { born: null, town: 'Guagua' } }] }); t = await call('/api/tree', own); const ben = t.people.find(p => p[0] === x)[1]; assert.ok(!('born' in ben) && ben.town === 'Guagua' && ben.sex === 'm');
+r = await call('/api/ops', own, { ops: [{ t: 'person', id: x, d: { ord: 2, unsure: 1 } }] }); t = await call('/api/tree', own); { const p = t.people.find(p => p[0] === x)[1]; assert.ok(p.ord === 2 && p.unsure === 1); } await call('/api/ops', own, { ops: [{ t: 'person', id: x, d: { ord: null, unsure: null } }] });
 /* joining waits for approval */
 assert.equal((await call('/api/join', 0, { fam: f.fam, invite: 'wrong', name: 'V' })).error, 'invite');
 const j = await call('/api/join', 0, { fam: f.fam, invite: t.fam.invite, name: 'Vic' }), vic = f.fam + '.' + j.key; assert.equal(j.status, 'pending');

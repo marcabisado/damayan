@@ -41,6 +41,10 @@ with sp() as p:
     B.click('[data-edit]');B.fill('#fk','Lits');B.click(D+'[data-y]');B.wait_for_timeout(700);assert 'Naipadala' in B.inner_text('#toast')
     A.reload(wait_until='domcontentloaded');A.wait_for_timeout(700);assert A.inner_text('#tabs i')=='1';A.click('[data-tab=admin]');A.wait_for_timeout(300);A.screenshot(path='/tmp/e3.png',full_page=True);A.click('[data-sok]');A.wait_for_timeout(700)
     B.reload(wait_until='domcontentloaded');B.wait_for_timeout(800);assert 'Lits' in B.inner_text('.side')
+    # a member's new sibling order waits too
+    B.click('.nd:has-text("Ana")');B.click('[data-order]');B.click('.ord li:first-child [data-mv="1"]');first=B.inner_text('.ord li:first-child b');B.click(D+'[data-y]');B.wait_for_timeout(700);assert 'Naipadala' in B.inner_text('#toast')
+    A.reload(wait_until='domcontentloaded');A.wait_for_timeout(700);A.click('[data-tab=admin]');A.wait_for_timeout(300);w=A.inner_text('#main');assert 'Order of the siblings, eldest first: '+first in w,w[:400];A.click('[data-sok]');A.wait_for_timeout(700)
+    B.reload(wait_until='domcontentloaded');B.wait_for_timeout(800);B.click('.nd:has-text("'+first.split()[0]+'")');B.wait_for_timeout(300);assert 'Panganay sa 2' in B.inner_text('.side'),B.inner_text('.side')
     # visits show to both
     B.click('[data-tab=pasko]');B.wait_for_timeout(200);A.click('[data-tab=pasko]');A.click('[data-tovisit]');A.wait_for_timeout(500);B.reload(wait_until='domcontentloaded');B.click('[data-tab=pasko]');B.check('[data-visit]');B.wait_for_timeout(700);A.reload(wait_until='domcontentloaded');A.wait_for_timeout(600);A.click('[data-tab=pasko]');assert 'Visited by: Lito Cruz' in A.inner_text('#main')
     # removed from the family: nothing stays on that phone
